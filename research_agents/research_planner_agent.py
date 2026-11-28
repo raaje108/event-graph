@@ -12,8 +12,10 @@ class ResearchPlannerAgent:
             "normalized_topic": normalized,
             "search_queries": [
                 normalized,
-                f"{normalized} timeline key events",
-                f"{normalized} history chronology dates causes consequences",
+                f"{normalized} timeline major events dates",
+                f"{normalized} history causes turning points outcome",
+                f"{normalized} chronology key dates primary sources",
+                f"{normalized} what happened when historical events",
             ],
         }
 

@@ -16,7 +16,9 @@ TRUSTED_DOMAINS = {
     "thehindu.com", "indianexpress.com", "hindustantimes.com", "timesofindia.indiatimes.com",
     "abc.net.au", "thecanadianpressnews.ca", "scmp.com", "straitstimes.com",
     "japantimes.co.jp", "koreaherald.com", "haaretz.com", "lemonde.fr", "spiegel.de",
-    "elpais.com", "corriere.it", "thelocal.com",
+    "elpais.com", "corriere.it", "thelocal.com", "theatlantic.com",
+    "smithsonianmag.com", "nationalgeographic.com", "history.com",
+    "historyextra.com", "historytoday.com", "britannica.com", "c-span.org",
 }
 
 
@@ -32,6 +34,8 @@ TRUSTED_PUBLISHER_NAMES = {
     "the hindu", "indian express", "hindustan times", "times of india", "scmp",
     "south china morning post", "straits times", "japan times", "korea herald",
     "haaretz", "le monde", "der spiegel", "el pais", "corriere della sera",
+    "the atlantic", "smithsonian magazine", "national geographic", "history.com",
+    "history extra", "history today", "britannica", "c-span",
 }
 
 
@@ -64,5 +68,7 @@ YEARLESS_DATE_PATTERNS = [
 ]
 
 
-YEAR_PATTERN = re.compile(r"\b(19\d{2}|20\d{2})\b")
+# Historical timelines need dates well before the 20th century. Restrict this
+# to four-digit CE years to avoid treating counts and ages as event years.
+YEAR_PATTERN = re.compile(r"\b(1\d{3}|20\d{2})\b")
 

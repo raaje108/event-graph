@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/app.css?v=3">
+  <script src="/app.js?v=3" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -62,6 +62,10 @@
         <button class="new-search" id="new-search" type="button"><span>＋</span> New research</button>
       </div>
       <div class="metrics" id="metrics"></div>
+      <section class="story-panel panel">
+        <div class="panel-heading"><div><span class="panel-kicker">SOURCE-GROUNDED SUMMARY</span><h3>What happened</h3></div></div>
+        <div class="story-content" id="story-content"></div>
+      </section>
       <div class="main-grid">
         <section class="graph-panel panel">
           <div class="panel-heading"><div><span class="panel-kicker">EVENT GRAPH</span><h3>Follow the sequence</h3></div><div class="graph-hint"><span class="tiny-node"></span> Select a moment to explore</div></div>

@@ -1,0 +1,270 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[
+  letterpaper,
+  left=1.25in,
+  right=1.25in,
+  top=0.65in,
+  bottom=0.75in
+]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{navy}{HTML}{344B68}
+\definecolor{pale}{HTML}{EEF3F8}
+\definecolor{teal}{HTML}{347C83}
+\definecolor{ink}{HTML}{202A35}
+\definecolor{muted}{HTML}{526171}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=teal
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist[enumerate]{leftmargin=*, itemsep=5pt, topsep=4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{Keshav Bhardwaj \textbar{} Nikhil Rai \textbar{} NLP and Generative AI}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\footskip}{25pt}
+
+\newcommand{\sectiontitle}[1]{%
+  \vspace{5pt}
+  {\large\bfseries\color{ink} #1\par}
+  \vspace{2pt}
+}
+
+\begin{document}
+
+% Project header in the style of the supplied reference
+\begin{center}
+  \IfFileExists{logo.png}{\includegraphics[height=1.25cm,keepaspectratio]{logo.png}}{\fbox{\parbox[c][1.25cm][c]{1.25cm}{\centering\scriptsize College\\Logo}}}\\[5pt]
+  {\small\bfseries NATIONAL INSTITUTE OF TECHNOLOGY SIKKIM}\\
+  {\small Department of Computer Science and Engineering}\\
+  {\small NLP and Generative AI}\\[5pt]
+
+  {\small KESHAV BHARDWAJ \textbar{} B.Tech (AI \& ML), 5th Semester
+  \textbar{} Roll Number B240012AI}\\
+  {\small NIKHIL RAI \textbar{} B.Tech (CSE), 5th Semester
+  \textbar{} Roll Number B240053CS}\\[12pt]
+
+  {\LARGE Chronicle Research Agent}\\[3pt]
+  {\large Project overview and collaborative agent workflow}
+\end{center}
+
+\sectiontitle{Main objective}
+
+The Chronicle Research Agent accepts a historical topic, discovers relevant sources, extracts dated statements, checks those statements against fetched page text, and produces a chronological report with evidence links. Its purpose is to make the research path visible: each stage passes source records or reviewed event claims to the next stage.
+
+\sectiontitle{Problem and scope}
+
+A topic search can return duplicate, unrelated, or inaccessible pages. Search snippets can also be too short to support a historical claim. The project separates source discovery from evidence extraction: news RSS results help locate articles, while timeline claims are intended to come from fetched page text and retain links to their supporting sources.
+
+The repository provides a command-line entry point through \texttt{topic\_timeline.py} and a local browser interface through \texttt{web\_app.py}. The research workflow is rule-based and does not require a hosted language model or API key. Its date and relevance checks use programmed patterns and word matching, so the resulting timeline depends on source coverage and extraction quality.
+
+\sectiontitle{Project components}
+
+The research pipeline is coordinated by \texttt{run\_research()} in \texttt{research\_agents/research\_pipeline.py}. It passes each stage's results to the next and records counts and statuses in the report data. The repository also contains a separate, older SVB preprocessing and TF-IDF demo in \texttt{pipeline.py}; that workflow is not part of the Chronicle agent chain.
+
+\clearpage
+
+\begin{figure}[p]
+\centering
+{\large\bfseries Proposed multi-agent workflow}\par\vspace{5pt}
+
+\resizebox{0.9\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  node distance=5mm and 10mm,
+  wide/.style={
+    draw=navy, fill=pale, rounded corners=3pt, line width=0.8pt,
+    text width=10.9cm, align=center, inner xsep=6pt, inner ysep=4pt,
+    font=\scriptsize
+  },
+  branch/.style={
+    draw=navy, fill=pale, rounded corners=3pt, line width=0.8pt,
+    text width=6.3cm, align=center, inner xsep=6pt, inner ysep=4pt,
+    font=\scriptsize
+  },
+  endpoint/.style={wide, draw=teal, fill=teal!10},
+  flow/.style={->, draw=navy, line width=0.8pt},
+  sideflow/.style={->, draw=teal, dashed, line width=0.8pt}
+]
+
+
+\node[endpoint] (topic) {
+  \textbf{User topic}\\[-1pt]
+  Historical event or subject to research
+};
+
+\node[wide, below=of topic] (planner) {
+  \textbf{ResearchPlannerAgent}\\[-1pt]
+  Normalizes the topic and creates three search queries
+};
+
+\node[wide, below=of planner] (orchestrator) {
+  \textbf{SourceResearchOrchestratorAgent}\\[-1pt]
+  Runs discovery tasks in parallel and coordinates source selection
+};
+
+% Parallel discovery branches
+
+\node[branch, below=of orchestrator, xshift=-3.45cm] (news) {
+  \textbf{NewsSearchAgent workers}\\[-1pt]
+  Read Bing and Google News RSS feeds; return article candidates and summaries
+};
+
+\node[branch, below=of orchestrator, xshift=3.45cm] (wiki) {
+  \textbf{WikipediaReferenceAgent}\\[-1pt]
+  Finds relevant Wikipedia pages and gathers leads from their references
+};
+\coordinate (searchmid) at ($(news.south)!0.5!(wiki.south)$);
+
+\node[wide, below=of searchmid] (quality) {
+  \textbf{SourceQualityAgent}\\[-1pt]
+  Checks relevance and trust rules, removes duplicates, and selects sources
+};
+
+% Fetch articles, then analyze them in parallel
+
+\node[wide, below=of quality] (scraper) {
+  \textbf{ArticleScraperAgent and PageReader}\\[-1pt]
+  Fetch selected pages and extract titles, dates, paragraphs, and fetch status
+};
+
+\node[branch, below=of scraper, xshift=-3.45cm] (context) {
+  \textbf{ArticleContextAgent}\\[-1pt]
+  Selects useful topic-related passages for source briefs
+};
+
+\node[branch, below=of scraper, xshift=3.45cm] (analyst) {
+  \textbf{TimelineAnalystAgent}\\[-1pt]
+  Processes articles to find candidate dated event claims
+};
+
+\node[wide, below=of analyst, xshift=-3.45cm] (extractor) {
+  \textbf{EventExtractor}\\[-1pt]
+  Finds dates and records event text, context, evidence, and date basis
+};
+
+% Sequential claim review and reporting
+
+\node[wide, below=of extractor] (relevance) {
+  \textbf{TopicRelevanceAgent}\\[-1pt]
+  Removes dated claims that do not match the requested topic
+};
+
+\node[wide, below=of relevance] (evidence) {
+  \textbf{EvidenceReviewerAgent}\\[-1pt]
+  Checks that each evidence sentence appears in fetched source text
+};
+
+\node[wide, below=of evidence] (conflict) {
+  \textbf{EventConflictReviewerAgent}\\[-1pt]
+  Flags potentially related claims with different dates
+};
+
+\node[wide, below=of conflict] (editor) {
+  \textbf{TimelineEditor}\\[-1pt]
+  Applies date filters, sorts events, and merges exact repeats with citations
+};
+
+\node[wide, below=of editor] (writer) {
+  \textbf{ReportWriterAgent}\\[-1pt]
+  Builds the overview and cited Markdown report from reviewed records
+};
+
+\node[endpoint, below=of writer] (output) {
+  \textbf{Research output}\\[-1pt]
+  Chronological timeline, evidence links, source details, and optional JSON
+};
+
+% Handoffs: planner, parallel discovery, and source selection
+\draw[flow] (topic) -- (planner);
+\draw[flow] (planner) -- (orchestrator);
+\coordinate (discoveryfork) at ($(orchestrator.south)+(0,-3mm)$);
+\draw[flow] (orchestrator.south) -- (discoveryfork);
+\draw[flow] (discoveryfork) -| (news.north);
+\draw[flow] (discoveryfork) -| (wiki.north);
+\draw[flow] (news.south) |- (quality.north west);
+\draw[flow] (wiki.south) |- (quality.north east);
+
+% Handoffs: fetched pages, analysis, review, and report
+\draw[flow] (quality) -- (scraper);
+\coordinate (articlefork) at ($(scraper.south)+(0,-3mm)$);
+\draw[flow] (scraper.south) -- (articlefork);
+\draw[flow] (articlefork) -| (context.north);
+\draw[flow] (articlefork) -| (analyst.north);
+\draw[flow] (analyst.south) |- (extractor.north);
+\draw[flow] (extractor) -- (relevance);
+\draw[flow] (relevance) -- (evidence);
+\draw[flow] (evidence) -- (conflict);
+\draw[flow] (conflict) -- (editor);
+\draw[flow] (editor) -- (writer);
+\draw[flow] (writer) -- (output);
+
+% Source briefs also feed the report's source-details section
+\draw[sideflow] (context.west) -- ++(-6mm,0) |- (writer.west);
+
+\end{tikzpicture}%
+}
+
+\caption{Parallel source discovery and article analysis feed a sequential review process that produces a cited timeline.}
+\end{figure}
+
+\clearpage
+
+\sectiontitle{Agent workflow and collaboration}
+
+\textbf{1. Plan the searches.}
+The \texttt{ResearchPlannerAgent} creates three query variations. The \texttt{SourceResearchOrchestratorAgent} launches news-feed searches and Wikipedia discovery concurrently.
+
+\textbf{2. Discover source candidates.}
+Each \texttt{NewsSearchAgent} reads one RSS feed and returns article metadata and summaries. The \texttt{WikipediaReferenceAgent} searches for relevant encyclopedia pages and collects a limited set of external reference links. These results are leads for investigation, not timeline evidence by themselves.
+
+\textbf{3. Select sources.}
+The \texttt{SourceQualityAgent} combines the candidate batches, checks topic relevance and configured trusted-source rules, removes duplicates, and limits repeated publishers. The orchestrator returns the selected sources to the scraping stage.
+
+\textbf{4. Fetch the pages.}
+The \texttt{ArticleScraperAgent} delegates each source to \texttt{PageReader}. The reader attempts to retrieve the publisher page and extract its title, publication date, and paragraphs. If access fails or the text is empty, it records a fetch status and may retain an RSS summary for context.
+
+\textbf{5. Build source briefs and extract events.}
+The \texttt{ArticleContextAgent} selects useful passages for the report's source-details section. In a parallel branch, the \texttt{TimelineAnalystAgent} uses \texttt{EventExtractor} to identify dated statements in fetched text. The extractor records the event sentence, surrounding context, evidence sentence, source, and date basis.
+
+\textbf{6. Review the claims.}
+The \texttt{TopicRelevanceAgent} removes claims that do not appear related to the topic. The \texttt{EvidenceReviewerAgent} checks that the evidence sentence occurs in the fetched page text. The \texttt{EventConflictReviewerAgent} flags possible date disagreements; it does not decide which date is correct.
+
+\textbf{7. Assemble and report.}
+The \texttt{TimelineEditor} applies optional date limits, sorts entries chronologically, and merges exact repeated claims while retaining their citations. The \texttt{ReportWriterAgent} produces the overview and Markdown report. The web interface displays results from the same research pipeline.
+
+\sectiontitle{Processing input and output}
+
+\textbf{Input:} A topic, a source limit, optional start and end dates, and optional additional trusted domains.
+
+\textbf{Output:} A dated timeline with source links and evidence sentences, source-fetch details, method notes, and an optional JSON evidence bundle. The command-line and web interfaces use the same underlying research function.
+
+\sectiontitle{Current implementation and limitations}
+
+The project is implemented as a working prototype with separate modules for planning, discovery, source selection, scraping, extraction, review, timeline editing, and report writing. RSS titles and summaries help locate sources, while the intended evidence check uses fetched article text. Wikipedia articles and references are labeled separately in the report.
+
+Search coverage depends on RSS results and publisher availability. Paywalls and blocked pages can limit extracted text. Date extraction and topic relevance are rule-based, so they can miss claims or retain imperfect matches. Evidence review confirms that extracted wording appears in the fetched text; it does not independently establish that the source's statement is true. The repository does not include benchmark results establishing timeline accuracy.
+
+\end{document}
+
+

@@ -36,7 +36,10 @@ def render_markdown(report: dict) -> str:
     if report.get("overview"):
         lines.extend([report["overview"], ""])
     elif not report["timeline"]:
-        lines.extend(["The fetched source pages contained no usable dated event text. Check the source statuses below; this is an extraction failure, not a completed timeline.", ""])
+        if report.get("source_count", 0):
+            lines.extend(["Accessible sources were found, but no dated event claim passed extraction and evidence review. Read the source passages and statuses below; no dates have been inferred.", ""])
+        else:
+            lines.extend(["No source passed trusted-source selection for this run. Any search leads below are unverified metadata, not confirmed facts. Check the method notes for provider errors and retry when access is available.", ""])
     lines.extend(["## Timeline", ""])
     if not report["timeline"]:
         lines.append("No dated event sentences were extracted. Review the fetched page statuses and summaries below.")
@@ -55,6 +58,17 @@ def render_markdown(report: dict) -> str:
                 lines.append(f"Wikipedia article: [{source['reference_page']}]({source['reference_page']})")
             if source["article_published_at"]:
                 lines.append(f"Article publication date: {source['article_published_at']}")
+        lines.append("")
+    if report.get("discovery_leads"):
+        lines.extend(["## Discovery leads (not verified evidence)", "",
+                      "These headlines and RSS summaries are search leads only. They are shown to avoid hiding available discovery data when a page could not be verified or scraped.", ""])
+        for lead in report["discovery_leads"]:
+            title = lead.get("title") or "Untitled search result"
+            publisher = lead.get("publisher") or "Publisher not identified"
+            lines.append(f"- [{title}]({lead['url']}) — {publisher}; {lead.get('published_at') or 'publication date unavailable'}")
+            if lead.get("summary"):
+                lines.append(f"  - RSS summary: {lead['summary']}")
+            lines.append(f"  - Search: {lead.get('discovery_query', '')} ({lead.get('discovery_provider', 'provider unknown')})")
         lines.append("")
     lines.extend(["## Sources", ""])
     for article in report["articles"]:
@@ -77,6 +91,14 @@ def render_markdown(report: dict) -> str:
         lines.append("")
     lines.extend(["", "## Method notes", ""])
     lines.extend(f"- {note}" for note in report["limitations"])
+    if report.get("agent_run"):
+        errors = [task for agent in report["agent_run"] if agent.get("agent") == "NewsSearchAgent"
+                  for task in agent.get("tasks", []) if task.get("error")]
+        if errors:
+            lines.append("")
+            lines.append("### Search attempts that failed")
+            lines.append("")
+            lines.extend(f"- {item['provider']} for `{item['query']}`: {item['error']}" for item in errors)
     return "\n".join(lines) + "\n"
 
 

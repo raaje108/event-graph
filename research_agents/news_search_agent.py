@@ -1,5 +1,6 @@
 from __future__ import annotations
 import html
+import time
 import xml.etree.ElementTree as ET
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -15,7 +16,19 @@ class NewsSearchAgent:
         session = requests.Session()
         session.headers.update({"User-Agent": USER_AGENT})
         try:
-            response = session.get(job["feed_url"], timeout=20)
+            response = None
+            last_error = None
+            for attempt in range(3):
+                try:
+                    response = session.get(job["feed_url"], timeout=12)
+                    response.raise_for_status()
+                    break
+                except requests.RequestException as exc:
+                    last_error = exc
+                    if attempt < 2:
+                        time.sleep(0.4 * (attempt + 1))
+            if response is None or response.status_code >= 400:
+                raise last_error or requests.RequestException("RSS request failed")
             response.raise_for_status()
             root = ET.fromstring(response.content)
             candidates = []

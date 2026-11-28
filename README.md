@@ -19,6 +19,10 @@ python topic_timeline.py "Ayodhya land dispute" --output ayodhya_timeline.md --j
 
 No LLM API key is required. The output links dated statements to the page text used as evidence. Wikipedia article text can provide historical chronology, with linked publisher references listed separately. Search snippets and headlines are not treated as evidence for timeline events.
 
+If a page is blocked or no claim has a verifiable date, the report still shows extracted source passages. If no source passes verification, it shows RSS/Wikipedia discovery leads separately as unverified metadata, along with the failed provider attempts. These leads never become timeline evidence. If all network sources are unreachable, the report explains that limitation instead of fabricating facts.
+
+Successful results with at least three sources and three reviewed events are cached in memory for six hours. Repeating the same topic during that period reuses the cited report, avoiding changes caused by fluctuating RSS rankings; empty or sparse results are not cached. The cache is cleared when the process restarts.
+
 ## Web interface
 
 Start the local EventGraph interface with:
@@ -87,4 +91,5 @@ The folder also includes the original SVB scraping, preprocessing, TF-IDF/vector
 - Publisher pages can block scraping or require subscriptions.
 - When a page cannot be fetched, its RSS snippet may be shown for context, but it cannot create timeline entries.
 - Historical coverage depends on the relevant encyclopedia and publisher pages being reachable and containing dated text.
+- The date extractor currently recognizes English dates and year-only CE dates from 1000 onward; BCE and many localized date formats are not normalized yet.
 - The date extractor does not invent missing dates or resolve uncertain chronology without evidence.

@@ -69,8 +69,13 @@ class PageReader:
 
     def read(self, result: dict) -> Article:
         try:
-            resolved_url = self._resolve_google_news_url(result["url"])
-            response = self.session.get(resolved_url, timeout=20)
+            try:
+                resolved_url = self._resolve_google_news_url(result["url"])
+            except (requests.RequestException, ValueError, json.JSONDecodeError):
+                # Google changes its RSS-link resolver periodically. Let
+                # requests follow ordinary redirects as a fallback.
+                resolved_url = result["url"]
+            response = self.session.get(resolved_url, timeout=12, allow_redirects=True)
             response.raise_for_status()
             soup = BeautifulSoup(response.text, "html.parser")
             structured = self._structured_article(soup)

@@ -98,21 +98,69 @@ function renderReport(report) {
   const years = timeline.map((item) => String(item.event_date));
   const range = years.length ? `${years.reduce((a,b)=>a<b?a:b)} — ${years.reduce((a,b)=>a>b?a:b)}` : "No dated events found";
   $("#results-subtitle").textContent = timeline.length
-    ? `${timeline.length} evidence-backed moments · generated ${formatGenerated(report.generated_at)}`
+    ? `${timeline.length} evidence-backed moments · ${report.cache_hit ? "reused research" : "generated"} ${formatGenerated(report.generated_at)}`
     : `No dated event statements survived review · generated ${formatGenerated(report.generated_at)}`;
   $("#metrics").innerHTML = [
     metric("EVENTS MAPPED", timeline.length, true),
     metric("SOURCES REVIEWED", report.source_count ?? articles.length),
     metric("TIMESPAN", range),
-    metric("RESEARCH MODE", "Multi-agent · no key"),
+    metric("RESEARCH MODE", report.cache_hit ? "Cached · no key" : "Multi-agent · no key"),
   ].join("");
   $("#source-count").textContent = `${articles.length} SOURCES`;
+  renderStory(report);
   renderGraph(timeline);
   renderSources(articles);
   renderNotes(report.limitations || []);
   if (timeline.length) selectEvent(0);
   else $("#detail-panel").innerHTML = '<div class="detail-empty"><div class="detail-orbit">∅</div><span class="panel-kicker">NO DATED MOMENTS</span><p>Check the source list below. Some pages may be blocked, or the fetched text may not contain explicit event dates.</p></div>';
   window.scrollTo({ top: results.offsetTop - 20, behavior: "smooth" });
+}
+
+function renderStory(report) {
+  const box = $("#story-content");
+  const timeline = report.timeline || [];
+  if (timeline.length) {
+    const timelineHTML = timeline.map((event) => {
+      const citations = (event.sources || []).map((source) =>
+        `<a href="${safeURL(source.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.publisher || source.source_title || "Source")}</a>`
+      ).join("");
+      return `<article class="story-event"><time>${escapeHTML(formatEventDate(event.event_date))}</time><p>${escapeHTML(event.context || event.event || "")}</p><div class="story-citations">${citations}</div></article>`;
+    }).join("");
+    const eventText = new Set(timeline.map((event) => String(event.context || event.event || "").trim().toLowerCase()));
+    const details = (report.source_details || []).flatMap((source) =>
+      (source.key_passages || []).map((passage) => ({ source, passage }))
+    ).filter(({ passage }) => !eventText.has(String(passage).trim().toLowerCase()));
+    const uniqueDetails = [];
+    const seenDetails = new Set();
+    for (const item of details) {
+      const key = item.passage.trim().toLowerCase();
+      if (key && !seenDetails.has(key)) { seenDetails.add(key); uniqueDetails.push(item); }
+      if (uniqueDetails.length >= 16) break;
+    }
+    const detailsHTML = uniqueDetails.length
+      ? '<div class="story-subheading">ADDITIONAL SOURCE DETAILS · NOT SEPARATELY DATED</div>' +
+        uniqueDetails.map(({ source, passage }) => `<article class="story-event"><p>${escapeHTML(passage)}</p><div class="story-citations"><a href="${safeURL(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.publisher || source.title || "Open source")}</a></div></article>`).join("")
+      : "";
+    box.innerHTML = timelineHTML + detailsHTML;
+    return;
+  }
+  const passages = (report.source_details || []).flatMap((source) =>
+    (source.key_passages || []).map((passage) => ({ source, passage }))
+  );
+  if (!passages.length) {
+    const leads = report.discovery_leads || [];
+    if (leads.length) {
+      box.innerHTML = '<p class="story-note">No readable article passages were available. These RSS/Wikipedia search leads are shown as unverified discovery metadata, not confirmed event evidence.</p>' +
+        leads.map((lead) => `<article class="story-event"><time>${escapeHTML(lead.published_at || "Publication date unavailable")}</time><p><a class="story-lead-title" href="${safeURL(lead.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(lead.title || "Untitled result")}</a></p>${lead.summary ? `<p>${escapeHTML(lead.summary)}</p>` : ""}<div class="story-citations">${escapeHTML(lead.publisher || "Publisher not identified")} · ${escapeHTML(lead.discovery_provider || "search")}</div></article>`).join("");
+      return;
+    }
+    const errors = (report.agent_run || []).flatMap((agent) => agent.tasks || []).filter((task) => task.error);
+    const errorText = errors.length ? errors.map((task) => `${task.provider}: ${task.error}`).join(" · ") : "Check the internet connection, RSS/API access, and firewall settings, then retry.";
+    box.innerHTML = `<p class="story-empty">No source content was reachable in this run, so EventGraph cannot provide verified facts without making them up. ${escapeHTML(errorText)}</p>`;
+    return;
+  }
+  box.innerHTML = '<p class="story-note">No dated claims passed review for a timeline. These topic-related passages were still extracted from the accessible sources; they are shown without adding dates or claims.</p>' +
+    passages.map(({ source, passage }) => `<article class="story-event"><p>${escapeHTML(passage)}</p><div class="story-citations"><a href="${safeURL(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.publisher || source.title || "Open source")}</a></div></article>`).join("");
 }
 
 function metric(label, value, accent = false) {

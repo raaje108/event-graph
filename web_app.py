@@ -29,9 +29,16 @@ def _ui_report(report: dict) -> dict:
         "topic": report.get("topic", ""),
         "topic_interpretation": report.get("topic_interpretation", ""),
         "generated_at": report.get("generated_at", ""),
+        "cache_hit": report.get("cache_hit", False),
         "source_count": report.get("source_count", len(articles)),
         "timeline": report.get("timeline", []),
         "articles": articles,
+        "source_details": [
+            {key: source.get(key, "") for key in
+             ("title", "publisher", "url", "source_kind", "fetch_status", "key_passages")}
+            for source in report.get("source_details", [])
+        ],
+        "discovery_leads": report.get("discovery_leads", []),
         "agent_run": report.get("agent_run", []),
         "limitations": report.get("limitations", []),
     }

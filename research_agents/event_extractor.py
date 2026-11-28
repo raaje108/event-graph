@@ -10,43 +10,49 @@ class EventExtractor:
     """Extracts explicitly dated sentences; publication dates stay separate."""
 
     @staticmethod
-    def _event_date(sentence: str, year_hint: int | None = None) -> tuple[str, str, str] | None:
+    def _event_dates(sentence: str, year_hint: int | None = None) -> list[tuple[str, str, str]]:
+        found = []
         for idx, pattern in enumerate(DATE_PATTERNS):
-            match = pattern.search(sentence)
-            if not match:
-                continue
-            try:
-                if idx == 0:
-                    month, day, year = match.groups()
-                    return date(int(year), month_number(month), int(day)).isoformat(), "day", "explicit full date"
-                if idx == 1:
-                    day, month, year = match.groups()
-                    return date(int(year), month_number(month), int(day)).isoformat(), "day", "explicit full date"
-                if idx == 2:
-                    year, month, day = match.groups()
-                    return date(int(year), int(month), int(day)).isoformat(), "day", "explicit full date"
-                first, second, year = map(int, match.groups())
-                parsed = date(year, second, first) if first > 12 else date(year, first, second)
-                return parsed.isoformat(), "day", "explicit numeric date (month/day assumed when ambiguous)"
-            except ValueError:
-                return None
+            for match in pattern.finditer(sentence):
+                try:
+                    if idx == 0:
+                        month, day, year = match.groups()
+                        parsed = (date(int(year), month_number(month), int(day)).isoformat(), "day", "explicit full date")
+                    elif idx == 1:
+                        day, month, year = match.groups()
+                        parsed = (date(int(year), month_number(month), int(day)).isoformat(), "day", "explicit full date")
+                    elif idx == 2:
+                        year, month, day = match.groups()
+                        parsed = (date(int(year), int(month), int(day)).isoformat(), "day", "explicit full date")
+                    else:
+                        first, second, year = map(int, match.groups())
+                        value = date(year, second, first) if first > 12 else date(year, first, second)
+                        parsed = (value.isoformat(), "day", "explicit numeric date (month/day assumed when ambiguous)")
+                    if parsed not in found:
+                        found.append(parsed)
+                except ValueError:
+                    continue
+        found_dates = {item[0] for item in found}
         if year_hint:
             for idx, pattern in enumerate(YEARLESS_DATE_PATTERNS):
-                match = pattern.search(sentence)
-                if not match:
-                    continue
-                try:
-                    month, day = match.groups() if idx == 0 else (match.group(2), match.group(1))
-                    parsed = date(year_hint, month_number(month), int(day))
-                    return parsed.isoformat(), "day", f"month/day; year inferred from source context ({year_hint})"
-                except ValueError:
-                    return None
+                for match in pattern.finditer(sentence):
+                    try:
+                        month, day = match.groups() if idx == 0 else (match.group(2), match.group(1))
+                        value = date(year_hint, month_number(month), int(day))
+                        parsed = (value.isoformat(), "day", f"month/day; year inferred from source context ({year_hint})")
+                        if parsed[0] not in found_dates:
+                            found.append(parsed)
+                            found_dates.add(parsed[0])
+                    except ValueError:
+                        continue
+        if found:
+            return found
         year_match = YEAR_PATTERN.search(sentence)
         if year_match:
             year = int(year_match.group(1))
-            if 1900 <= year <= datetime.now(timezone.utc).year and len(sentence) >= 45:
-                return str(year), "year", "explicit year only"
-        return None
+            if 1000 <= year <= datetime.now(timezone.utc).year and len(sentence) >= 35:
+                return [(str(year), "year", "explicit year only")]
+        return []
 
     def extract(self, article: Article) -> list[dict]:
         # A search snippet or headline is useful for discovery, but it is not
@@ -60,13 +66,16 @@ class EventExtractor:
             sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“])", paragraph) if s.strip()]
             anchors = []
             for index, sentence in enumerate(sentences):
-                parsed_date = self._event_date(sentence, year_hint)
-                if parsed_date and len(sentence) >= 35:
-                    anchors.append((index, sentence, parsed_date))
+                parsed_dates = self._event_dates(sentence, year_hint)
+                if parsed_dates and len(sentence) >= 24:
+                    anchors.extend((index, sentence, parsed_date) for parsed_date in parsed_dates)
             for anchor_no, (index, sentence, parsed_date) in enumerate(anchors):
                 # Keep the complete dated passage up to the next dated event.
                 # When a paragraph has one date, the whole paragraph is its context.
-                start = 0 if anchor_no == 0 else index
+                # Keep one preceding sentence for pronoun-based references
+                # ("the assembly then…") so relevance review can resolve the
+                # topic from its immediate context.
+                start = 0 if anchor_no == 0 else max(0, index - 1)
                 end = anchors[anchor_no + 1][0] if anchor_no + 1 < len(anchors) else len(sentences)
                 context = " ".join(sentences[start:end]).strip()
                 event_date, date_precision, date_basis = parsed_date

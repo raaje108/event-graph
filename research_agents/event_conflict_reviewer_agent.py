@@ -19,6 +19,13 @@ class EventConflictReviewerAgent:
         for group in groups.values():
             dates = sorted({event["event_date"] for event in group})
             if len(dates) > 1:
+                # One sentence can mention several dates for different stages
+                # of the same story (for example, an exam date and a later
+                # cancellation date). Those are separate dated references,
+                # not competing accounts of one date.
+                claims = {" ".join(event["event"].casefold().split()) for event in group}
+                if len(claims) == 1:
+                    continue
                 conflicts.update(dates)
                 for event in group:
                     event["date_conflict"] = dates

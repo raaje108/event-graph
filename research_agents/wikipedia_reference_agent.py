@@ -16,13 +16,13 @@ class WikipediaReferenceAgent:
         try:
             topic_context = ResearchPlannerAgent.context_for(topic)
             relevance = TopicRelevanceAgent(topic)
-            wiki_queries = [topic_context["normalized_topic"], *topic_context["search_queries"]]
+            wiki_queries = list(dict.fromkeys(topic_context["search_queries"]))
             pages, seen_titles = [], set()
             for query in wiki_queries:
                 search = session.get(
                     "https://en.wikipedia.org/w/api.php",
                     params={"action": "query", "list": "search", "srsearch": query, "format": "json", "srlimit": 5},
-                    timeout=20,
+                    timeout=12,
                 )
                 search.raise_for_status()
                 for page in search.json().get("query", {}).get("search", []):
@@ -32,7 +32,7 @@ class WikipediaReferenceAgent:
                         pages.append(page)
             candidates = []
             reference_pages = []
-            for result in pages[:8]:
+            for result in pages[:6]:
                 title = result.get("title", "")
                 if not title:
                     continue
@@ -40,7 +40,7 @@ class WikipediaReferenceAgent:
                 response = session.get(
                     "https://en.wikipedia.org/w/api.php",
                     params={"action": "parse", "page": title, "prop": "text", "format": "json"},
-                    timeout=20,
+                    timeout=12,
                 )
                 response.raise_for_status()
                 html_text = response.json().get("parse", {}).get("text", {}).get("*", "")
@@ -93,9 +93,9 @@ class WikipediaReferenceAgent:
                         # Spread Wikipedia leads across relevant pages. A single
                         # broad article can have hundreds of citations that do
                         # not all support the queried event.
-                        if page_candidate_count >= 4:
+                        if page_candidate_count >= 8:
                             break
-                    if page_candidate_count >= 4:
+                    if page_candidate_count >= 8:
                         break
                 if len(candidates) >= limit * 3:
                     break

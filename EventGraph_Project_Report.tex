@@ -1,0 +1,552 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% EventGraph project report - self-contained LaTeX source.
+\usepackage[margin=1in,headheight=16pt,footskip=28pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{EGNavy}{HTML}{17252B}
+\definecolor{EGTeal}{HTML}{177E78}
+\definecolor{EGLime}{HTML}{C5DB83}
+\definecolor{EGLight}{HTML}{EFF5F2}
+\definecolor{EGGray}{HTML}{53636A}
+\definecolor{EGBlue}{HTML}{235C8A}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=EGBlue,
+  urlcolor=EGTeal,
+  citecolor=EGTeal,
+  pdftitle={EventGraph: Multi-Agent Event Research and Timeline Visualization},
+  pdfauthor={Keshav Bhardwaj and Nikhil Rai}
+}
+\setstretch{1.18}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=3pt,topsep=3pt}
+\titleformat{\chapter}[display]{\normalfont\bfseries\color{EGNavy}}{\filleft\Large\chaptertitlename\ \thechapter}{1ex}{\titlerule\vspace{1ex}\Huge}
+\titleformat{\section}{\Large\bfseries\color{EGTeal}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{EGNavy}}{\thesubsection}{0.8em}{}
+\titlespacing*{\chapter}{0pt}{-12pt}{25pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape EventGraph -- NLP and Gen AI Project}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[L]{\small Department of Computer Science \& Engineering}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\lstdefinestyle{egcode}{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{EGBlue}\bfseries,
+  commentstyle=\color{EGGray}\itshape,
+  stringstyle=\color{EGTeal},
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{EGLight},
+  backgroundcolor=\color{EGLight},
+  showstringspaces=false,
+  columns=fullflexible
+}
+\lstset{style=egcode}
+
+\newcommand{\institute}{National Institute of Technology Sikkim}
+\newcommand{\department}{Department of Computer Science \& Engineering}
+\newcommand{\supervisor}{Dr. Pankaj Kumar Kesarwani}
+\newcommand{\projectname}{EventGraph}
+\newcommand{\studentone}{Keshav Bhardwaj}
+\newcommand{\rollone}{B240012AI}
+\newcommand{\studenttwo}{Nikhil Rai}
+\newcommand{\rolltwo}{B240053CS}
+% Upload logo.png to Overleaf alongside this source file.
+\newcommand{\collegeLogoFilename}{logo.png}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% Title page
+% -----------------------------------------------------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.3cm}
+{\Large\bfseries\color{EGNavy} NATIONAL INSTITUTE OF TECHNOLOGY SIKKIM\par}
+\vspace{0.2cm}
+{\large Ravangla Campus\par}
+\vspace{0.15cm}
+{\normalsize Department of Computer Science \& Engineering\par}
+\vspace{0.45cm}
+% Show the logo when present; otherwise keep a placeholder in the compiled draft.
+\IfFileExists{\collegeLogoFilename}
+  {\includegraphics[width=3.0cm,height=1.8cm,keepaspectratio]{\collegeLogoFilename}\par}
+  {\fbox{\parbox[c][1.6cm][c]{3.3cm}{\centering\small College logo\\Upload PNG and set filename}}\par}
+
+\vspace{0.3cm}
+{\Large\bfseries\color{EGTeal} PROJECT REPORT\par}
+\vspace{0.2cm}
+{\Huge\bfseries\color{EGNavy} EVENTGRAPH\par}
+\vspace{0.2cm}
+{\LARGE Multi-Agent Research and\par}
+{\LARGE Interactive Event Timeline Graph\par}
+\vspace{0.45cm}
+{\large Submitted for the subject\par}
+{\Large\bfseries Natural Language Processing and Generative AI\par}
+\vspace{0.45cm}
+\begin{tabularx}{0.82\textwidth}{>{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+\toprule
+\textbf{Student} & \textbf{Roll Number}\\
+\midrule
+\studentone & \rollone\\
+\studenttwo & \rolltwo\\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.45cm}
+\begin{minipage}{\textwidth}
+\centering
+{\large Under the supervision of\par}
+\vspace{0.12cm}
+{\Large\bfseries \supervisor\par}
+{\normalsize Associate Professor\par}
+{\normalsize \department\par}
+\end{minipage}
+\vfill
+{\large \today\par}
+\end{titlepage}
+
+% -----------------------------------------------------------------------------
+% Supervisor certificate
+% -----------------------------------------------------------------------------
+\chapter*{Certificate by Supervisor}
+\addcontentsline{toc}{chapter}{Certificate by Supervisor}
+This is to certify that the project report entitled \textbf{``EventGraph: Multi-Agent Research and Interactive Event Timeline Graph''} is submitted by \textbf{\studentone} (\rollone) and \textbf{\studenttwo} (\rolltwo), students of the \department, National Institute of Technology Sikkim, as part of the subject Natural Language Processing and Generative AI. The work describes the design and implementation of a topic-driven historical research system and its interactive timeline graph. The work was carried out under my supervision and guidance.
+
+The report is submitted as an academic project record. The implementation details and limitations stated here are based on the project source code and its current behavior.
+
+\vspace{2.5cm}
+\begin{tabularx}{\textwidth}{X X}
+\textbf{\supervisor} & \hfill Date: \rule{3.5cm}{0.4pt}\\
+Associate Professor & \\[0.4cm]
+\department & \hfill Signature: \rule{3.5cm}{0.4pt}\\
+National Institute of Technology Sikkim &
+\end{tabularx}
+
+\chapter*{Declaration by Students}
+\addcontentsline{toc}{chapter}{Declaration by Students}
+We declare that this report describes our EventGraph project work for the subject Natural Language Processing and Generative AI. We have identified external tools, libraries, and web sources used by the system. Any factual claims about the implementation are intended to reflect the current source code. We understand that the system's research coverage depends on source availability and that extracted dates require review against their linked evidence.
+
+\vspace{1.7cm}
+\begin{tabularx}{\textwidth}{X X}
+\textbf{\studentone} & \textbf{\studenttwo}\\
+\rollone & \rolltwo\\[0.7cm]
+Signature: \rule{4.5cm}{0.4pt} & Signature: \rule{4.5cm}{0.4pt}\\[0.4cm]
+Date: \rule{3cm}{0.4pt} & Date: \rule{3cm}{0.4pt}
+\end{tabularx}
+
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+We express our sincere gratitude to our guide, \textbf{\supervisor}, Associate Professor in the \department, National Institute of Technology Sikkim, for his guidance and feedback during the development of this project. We thank the Department of Computer Science \& Engineering for the academic environment and resources that supported this work. We also acknowledge the maintainers of the Python, Requests, Beautiful Soup, scikit-learn, NLTK, and Wikipedia MediaWiki API tools and documentation used in the project.
+
+\clearpage
+\pagenumbering{roman}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+EventGraph is a topic-driven research and timeline visualization project. It accepts a past event or subject, discovers candidate news and reference pages, reads accessible page text, extracts dated event claims, checks the claims against source evidence, and presents the reviewed chronology as an interactive graph. Selecting a graph node reveals the event passage and links to its supporting sources.
+
+The project evolved from a fixed-topic Silicon Valley Bank (SVB) NLP pipeline. That initial system scraped SVB-related sources, applied text normalization and preprocessing, created vocabulary and overlapping chunks, represented them with TF-IDF features, and demonstrated cosine-similarity retrieval. The broader EventGraph workflow then generalized the input from one fixed financial event to a free-form topic and organized research into specialized cooperating agents. The agents use parallel search and scraping tasks, a Wikipedia article/reference stage, relevance filtering, dated-claim extraction, evidence review, conflict flags, chronological editing, and report writing. A local web application provides the topic form and an interactive event graph.
+
+The current EventGraph research pipeline is deterministic and does not require a hosted language model or AI API key. Its generated narrative is assembled from source passages rather than produced by a generative model. The system is therefore best described as a multi-agent NLP and information-retrieval prototype with an interactive graph interface. Its principal limitations are incomplete search coverage, blocked or paywalled pages, explicit-date extraction constraints, and the need for human review of ambiguous or conflicting evidence.
+
+\vspace{0.4cm}
+\textbf{Keywords:} Natural language processing, multi-agent systems, web research, event extraction, chronology, source evidence, TF-IDF, interactive graph.
+
+\tableofcontents
+\listoffigures
+\clearpage
+\chapter*{List of Acronyms}
+\addcontentsline{toc}{chapter}{List of Acronyms}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.7cm}X}
+API & Application Programming Interface\\
+HTTP & Hypertext Transfer Protocol\\
+JSON & JavaScript Object Notation\\
+NLP & Natural Language Processing\\
+RSS & Really Simple Syndication (web feed format)\\
+SVB & Silicon Valley Bank\\
+TF-IDF & Term Frequency--Inverse Document Frequency\\
+UI & User Interface\\
+URL & Uniform Resource Locator\\
+\end{tabularx}
+
+\clearpage
+\pagenumbering{arabic}
+
+% -----------------------------------------------------------------------------
+\chapter{Introduction}
+
+\section{Background and motivation}
+Researching a historical event usually requires reading multiple articles, identifying what happened, checking the dates, and arranging the evidence into a chronology. Search pages can surface relevant links, but they do not by themselves produce a source-linked sequence of events. A topic research assistant can reduce this manual work if it preserves provenance and makes uncertainty visible.
+
+The project began with an NLP pipeline focused only on the collapse of Silicon Valley Bank. That work provided a concrete corpus for web scraping, preprocessing, chunking, vectorization, and similarity search. The project objective later expanded: a user should be able to enter a topic about a past event and receive a chronology without changing source lists or writing topic-specific code. The system was consequently reorganized around multiple specialized research agents and named \textbf{EventGraph} to emphasize the connected event timeline.
+
+\section{Problem statement}
+Given a free-form topic, the system should discover relevant pages from trusted publishers and reference sources, extract dated claims that are present in the retrieved text, retain source links for verification, and arrange accepted claims in chronological order. The result should be accessible through both a command-line report and a local web interface that visualizes events as connected graph nodes.
+
+\section{Objectives}
+\begin{enumerate}
+  \item Extend the original SVB-specific NLP demonstration into a general topic research workflow.
+  \item Divide research into specialized software agents with clear responsibilities and data handoffs.
+  \item Search news feeds and relevant Wikipedia pages without requiring an LLM API key.
+  \item Scrape available source pages and preserve titles, URLs, publication metadata, and evidence passages.
+  \item Extract dated claims, filter unrelated claims, check evidence against fetched text, flag likely date conflicts, and sort events.
+  \item Present the result in a readable Markdown/JSON report and an interactive web graph.
+\end{enumerate}
+
+\section{Scope}
+EventGraph is a research prototype for historical topics. It supports a free-form topic, optional date boundaries, trusted source domains, multiple search feeds, Wikipedia chronology/reference discovery, concurrent page reading, rule-based date extraction, evidence review, and a browser graph. It does not guarantee exhaustive coverage, determine truth from conflicting accounts, infer every missing date, or generate new facts unsupported by retrieved sources.
+
+\section{Project outcomes}
+The current folder combines two related stages of work:
+\begin{itemize}
+  \item \textbf{SVB NLP prototype:} fixed-topic scraping, 10 preprocessing transformations, vocabulary and token identifiers, overlapping text chunks, TF-IDF vectorization, cosine-similarity retrieval, and dataset exports.
+  \item \textbf{EventGraph:} generic topic research, separate cooperating agents, timeline review, Wikipedia article/reference support, JSON and Markdown reports, and a local interactive event graph.
+\end{itemize}
+
+% -----------------------------------------------------------------------------
+\chapter{Project Evolution: From SVB NLP to EventGraph}
+
+\section{Initial fixed-topic SVB pipeline}
+The first implementation addressed a specific question domain: the Silicon Valley Bank collapse. The source configuration in \texttt{config.py} identified SVB-oriented news and reference pages. \texttt{scraper.py} collected source text, \texttt{preprocessor.py} applied a sequential NLP cleanup pipeline, and \texttt{vector\_embedding\_prep.py} created token vocabularies and overlapping chunks. The orchestrator in \texttt{pipeline.py} exported intermediate datasets and ran a semantic-similarity demonstration.
+
+The preprocessing steps include lowercasing, HTML/entity and citation cleanup, URL removal, punctuation normalization, acronym expansion, character normalization, stopword filtering while preserving negations, emoji handling, stemming, and lemmatization. Chunk windows default to 180 words with 30 words of overlap. The retrieval representation is produced with scikit-learn's TF-IDF vectorizer over unigrams and bigrams, followed by cosine-similarity ranking. Although some legacy comments call these embeddings ``dense,'' the implementation is TF-IDF-based and is not a transformer or neural embedding model.
+
+\section{Generalization to arbitrary topics}
+The single-topic design could not research an unrelated event without editing its source configuration and pipeline. EventGraph introduces a free-form topic planner and searches separate topic-derived queries. It treats Wikipedia as a way to find chronology text and citations, while publisher pages supply additional evidence when accessible. Date claims are extracted from text, checked, and combined into a chronological report.
+
+\section{Multi-agent refactor}
+The monolithic research script was decomposed into Python modules under \texttt{research\_agents/}. Each agent has its own module, while \texttt{research\_pipeline.py} passes intermediate results through the workflow. The existing \texttt{topic\_timeline.py} remains a compatible command-line entry point. The web application is a separate local server and browser client.
+
+\section{Meaning of ``multi-agent'' in this project}
+Here, an agent is a specialized software component that owns a task, accepts structured input, and returns structured output to the orchestrator. Search workers and article scrapers can execute concurrently. The agents are deterministic Python code: they are not separate LLM instances, do not negotiate with one another, and do not call a hosted generative model. This design was selected to meet the project's no-API-key requirement and preserve explicit evidence links.
+
+% -----------------------------------------------------------------------------
+\chapter{Requirements and Use Cases}
+
+\section{Functional requirements}
+\begin{longtable}{>{\bfseries}p{1.3cm}p{3.4cm}p{9cm}}
+\toprule ID & Requirement & Description\\ \midrule
+FR-01 & Topic input & Accept a free-form event or subject from the command line or web form.\\
+FR-02 & Source discovery & Produce several searches and discover relevant Wikipedia pages and references.\\
+FR-03 & Source filtering & Prefer known publishers, official domains, relevant titles, and direct publisher links.\\
+FR-04 & Page extraction & Retrieve page text and retain fetch status, canonical URL, publisher, and publication date when available.\\
+FR-05 & Claim extraction & Extract explicit full dates, inferred month/day dates where supported by article context, and year-only claims.\\
+FR-06 & Claim review & Filter claims for topic relevance and verify exact evidence against fetched page text.\\
+FR-07 & Chronology & Sort accepted event claims and keep citations for merged or repeated events.\\
+FR-08 & Conflict reporting & Flag likely related claims whose sources give different dates.\\
+FR-09 & Report output & Produce Markdown and optional JSON containing the timeline, sources, statuses, and agent trace.\\
+FR-10 & Graph interface & Render dated events as connected nodes; selecting a node displays details and evidence links.\\
+FR-11 & Date filters & Allow an optional start and end date to limit the event range.\\
+\bottomrule
+\end{longtable}
+
+\section{Non-functional requirements}
+\begin{itemize}
+  \item \textbf{Traceability:} each accepted timeline record contains the source URL and supporting evidence sentence.
+  \item \textbf{No hosted key:} topic research and local UI startup do not require an AI API key.
+  \item \textbf{Modularity:} agents are defined in separate files and communicate through Python dictionaries and the \texttt{Article} data model.
+  \item \textbf{Responsiveness:} independent source searches and page scrapes use thread pools.
+  \item \textbf{Recoverability:} source failures are retained as statuses rather than being represented as successful extraction.
+  \item \textbf{Local-first UI:} the web server binds to \texttt{127.0.0.1} by default.
+\end{itemize}
+
+\section{Primary use case}
+\begin{enumerate}
+  \item A user enters a topic such as ``French Revolution''.
+  \item The planner creates discovery queries; search and Wikipedia agents return candidate sources.
+  \item Source quality checks relevance and publisher/domain trust.
+  \item Scraper workers retrieve pages in parallel and retain accessible text.
+  \item Context and timeline agents identify relevant passages and dated claims.
+  \item Relevance and evidence reviewers discard unsupported/off-topic claims and record conflicts.
+  \item The editor orders the accepted timeline and the report writer produces the result.
+  \item The web client displays the chronology as a graph and opens evidence on node selection.
+\end{enumerate}
+
+% -----------------------------------------------------------------------------
+\chapter{System Architecture}
+
+\section{High-level design}
+EventGraph uses a staged architecture. The source orchestrator delegates query-level jobs, the pipeline coordinates research stages, and the web application communicates with it through a small local HTTP API. Results remain source-grounded: the browser receives event data and source links; it does not invent or rewrite the claims.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw=EGTeal,rounded corners=3pt,fill=EGLight,align=center,text width=3.15cm,minimum height=0.84cm,font=\small},
+  source/.style={draw=EGNavy,rounded corners=3pt,fill=white,align=center,text width=2.7cm,minimum height=0.72cm,font=\small},
+  arrow/.style={-{Stealth[length=2.5mm]},thick,color=EGTeal},
+  every node/.style={inner sep=5pt}
+]
+  \node[box] (ui) {Topic form / CLI};
+  \node[box,right=1.1cm of ui] (planner) {ResearchPlannerAgent};
+  \node[source,right=1.0cm of planner,yshift=1.0cm] (news) {Bing / Google News RSS};
+  \node[source,right=1.0cm of planner,yshift=-1.0cm] (wiki) {Wikipedia article + cited links};
+  \node[box,right=1.0cm of news,yshift=-1.0cm] (quality) {SourceQualityAgent};
+  \node[box,right=1.0cm of quality] (scrape) {Parallel page scrapers};
+  \node[box,below=1.0cm of scrape] (extract) {Context + dated claim extraction};
+  \node[box,left=1.0cm of extract] (review) {Relevance + evidence + conflict review};
+  \node[box,left=1.0cm of review] (editor) {Chronological editor + report writer};
+  \node[box,below=0.9cm of review] (graph) {Markdown / JSON / EventGraph UI};
+  \draw[arrow] (ui) -- (planner);
+  \draw[arrow] (planner) -- (news);
+  \draw[arrow] (planner) -- (wiki);
+  \draw[arrow] (news) -- (quality);
+  \draw[arrow] (wiki) -- (quality);
+  \draw[arrow] (quality) -- (scrape);
+  \draw[arrow] (scrape) -- (extract);
+  \draw[arrow] (extract) -- (review);
+  \draw[arrow] (review) -- (editor);
+  \draw[arrow] (editor) -- (graph);
+\end{tikzpicture}}
+\caption{EventGraph research and presentation flow.}
+\label{fig:architecture}
+\end{figure}
+
+\section{Repository structure}
+\begin{longtable}{p{5cm}p{8.7cm}}
+\toprule \textbf{Path} & \textbf{Responsibility}\\ \midrule
+\texttt{research\_agents/} & Specialized research agents, shared constants, and the \texttt{Article} model.\\
+\texttt{research\_agents/research
+\_pipeline.py} & Coordinates scraping, extraction, review, merging, and report data assembly.\\
+\texttt{topic\_timeline.py} & Backward-compatible CLI launcher.\\
+\texttt{web\_app.py} & Local HTTP server, asynchronous research job handling, and JSON endpoints.\\
+\texttt{web/index.html} & EventGraph page structure and accessible controls.\\
+\texttt{web/app.css} & Responsive visual styling and graph layout.\\
+\texttt{web/app.js} & Topic submission, job polling, graph drawing, details panel, and sources.\\
+\texttt{pipeline.py} & Earlier fixed-topic SVB NLP/vectorization demonstration.\\
+\texttt{preprocessor.py}, \texttt{vector\_embedding\_prep.py} & Original NLP normalization, chunking, TF-IDF vectorization, and similarity lookup.\\
+\bottomrule
+\end{longtable}
+
+\section{Cooperation and data handoff}
+Agents use normal Python calls and structured objects. A search worker returns candidate dictionaries; the source-quality agent selects an accepted subset; a scraper returns an \texttt{Article}; event extraction returns claim dictionaries; reviewers annotate or remove claims; and the timeline editor returns sorted events with a list of citations. The report writer consumes this final structure. This explicit handoff makes each stage independently inspectable without requiring agent-to-agent natural-language messages.
+
+% -----------------------------------------------------------------------------
+\chapter{Multi-Agent System}
+
+\section{Agents and their responsibilities}
+\begin{longtable}{>{\bfseries}p{4.0cm}p{4.2cm}p{5.5cm}}
+\toprule \textbf{Agent} & \textbf{Module} & \textbf{Role in the workflow}\\ \midrule
+Research
+PlannerAgent & \texttt{research\_planner
+\_agent.py} & Normalizes the topic and creates several search queries for event, timeline, history, chronology, causes, and consequences.\\
+NewsSearchAgent & \texttt{news\_search\_agent.py} & Fetches News RSS feeds and parses result titles, URLs, publishers, publication times, and summaries.\\
+Wikipedia
+ReferenceAgent & \texttt{wikipedia\_reference
+\_agent.py} & Searches Wikipedia, retrieves matching article text, creates a labeled article candidate, and extracts external citation URLs.\\
+SourceQualityAgent & \texttt{source\_quality\_agent.py} & Applies topic relevance, publisher/domain allowlists, de-duplication, per-publisher caps, and source ranking.\\
+SourceResearch
+OrchestratorAgent & \texttt{source\_research\_
+orchestrator\_agent.py} & Runs independent searches concurrently, obtains Wikipedia candidates, allocates source slots, and emits a run trace.\\
+ArticleScraperAgent & \texttt{article\_scraper\_
+agent.py} & Delegates one selected source to the page reader and returns an \texttt{Article}.\\
+ArticleContextAgent & \texttt{article\_context\_
+agent.py} & Selects relevant passages from scraped paragraphs for the source brief.\\
+TimelineAnalyst
+Agent & \texttt{timeline\_analyst
+\_agent.py} & Applies the event extractor to one article and returns dated claims.\\
+TopicRelevance
+Agent & \texttt{topic\_relevance
+\_agent.py} & Compares source/event wording with topic terms and rejects likely off-topic material.\\
+EvidenceReviewer
+Agent & \texttt{evidence\_reviewer
+\_agent.py} & Checks that the cited evidence sentence occurs in the fetched page text; rejects unmatched claims.\\
+EventConflict
+ReviewerAgent & \texttt{event\_conflict\_
+reviewer\_agent.py} & Flags related claims that carry multiple extracted event dates for manual review.\\
+TimelineEditor & \texttt{timeline\_editor.py} & Applies optional date bounds, sorts by event date, merges identical dated claims, and preserves citations.\\
+ReportWriterAgent & \texttt{report\_writer\_agent.py} & Produces a citation-linked overview and Markdown report from reviewed event records.\\
+\bottomrule
+\end{longtable}
+
+\section{Supporting components}
+\texttt{PageReader} in \texttt{page\_reader.py} handles page fetching, Google News URL resolution, HTML/JSON-LD extraction, publication metadata, and fetch status. \texttt{EventExtractor} in \texttt{event\_extractor.py} contains the date-pattern rules and emits evidence-bearing claims. These are supporting components rather than agents. \texttt{Article} in \texttt{models.py} is the shared page record, and \texttt{constants.py} contains the date patterns and trusted source lists.
+
+\section{Agent execution model}
+The source orchestrator uses a thread pool for independent feed/query jobs. The pipeline uses additional thread pools to scrape selected pages and analyze individual articles. After parallel work finishes, review, editing, and report writing run as sequential stages because each depends on the preceding stage's output. The web server places each research request in a background worker so the UI can poll its status rather than hold an HTTP request open for the full crawl.
+
+\section{Why use multiple agents}
+Separating discovery, quality review, scraping, extraction, validation, and writing keeps responsibilities small and visible. A zero-event result can be investigated by checking source status, extracted claim count, relevance removals, or evidence rejections. The run trace records counts and search-job status in JSON. The architecture is modular, but it is not a distributed agent network: its agents share one Python process and one pipeline.
+
+% -----------------------------------------------------------------------------
+\chapter{Event Extraction and Chronology}
+
+\section{Date extraction}
+The event extractor scans article paragraphs for supported date forms, including month/day/year, day/month/year, ISO dates, numeric dates, month/day values with a year inferred from the article's dominant year, and year-only statements. Inferred dates are labeled as inferred. Invalid calendar dates are rejected. Article publication time is kept as source metadata and is not automatically treated as the historical event date.
+
+\section{Claim structure}
+A timeline claim contains the event date, precision, date basis, dated evidence sentence, larger passage context, source title, publisher, source URL, source kind, reference page, and article publication date. This allows the UI and report to show a concise node label while preserving the surrounding explanation and source trail.
+
+\section{Relevance and evidence review}
+Topic relevance uses words from the user's query with basic fuzzy word-form matching. The pipeline checks the dated event sentence itself, rather than relying only on the article headline. Evidence review requires the evidence sentence to be present in the scraped body. Claims from RSS-only summaries, headlines, and inaccessible pages are not accepted as page-backed historical events. This favors traceability but may omit valid facts when a source's wording or date format is not recognized.
+
+\section{Chronological editing}
+Accepted claims are sorted by event date. Identical dated event descriptions are consolidated and their citations are retained. Optional date bounds can narrow the timeline. Likely date conflicts are flagged with source context instead of being silently resolved. The tool does not establish consensus or adjudicate disputes between sources.
+
+\section{Wikipedia use}
+The Wikipedia agent uses relevant encyclopedia pages as a broad chronology source and extracts external links from their reference lists. The report labels the Wikipedia article separately from publisher references. This provides historical starting points when current news feeds have little archival coverage, but Wikipedia is secondary material; users should consult the cited publisher pages and other primary sources when the distinction matters.
+
+% -----------------------------------------------------------------------------
+\chapter{EventGraph Web Application}
+
+\section{User interface}
+The browser interface is implemented with HTML, CSS, and vanilla JavaScript. It presents a topic form, optional date range and source-count filters, a search status state, summary metrics, a scrollable graph, a selected-event detail panel, source cards, and research notes. The visual system uses a dark surface, teal/lime highlights, connected nodes, and responsive layouts for narrower screens.
+
+\section{Timeline graph}
+Timeline entries are placed in date order along a horizontal axis. Adjacent entries are connected, and cards alternate above and below the axis. Each card shows a date, event sentence, and evidence-source count. Clicking a card opens its surrounding context, date-conflict warning if any, and source links. The graph is a presentation of the reviewed timeline; graph edges show chronological adjacency, not a causal claim.
+
+\section{Local HTTP API}
+\begin{longtable}{p{2cm}p{3.2cm}p{8.5cm}}
+\toprule \textbf{Method} & \textbf{Path} & \textbf{Purpose}\\ \midrule
+GET & \texttt{/} & Serves the EventGraph web client.\\
+GET & \texttt{/api/health} & Returns the local service status.\\
+POST & \texttt{/api/research} & Validates topic/options, creates a job identifier, and queues research.\\
+GET & \texttt{/api/jobs/\{id\}} & Returns queued/running/completed/failed status and the lightweight UI result payload.\\
+\bottomrule
+\end{longtable}
+
+The local server is implemented with Python's standard-library \texttt{ThreadingHTTPServer} and \texttt{SimpleHTTPRequestHandler}; it does not add a web framework dependency. It binds to \texttt{127.0.0.1} by default. Research requests invoke the same \texttt{run\_research} function used by the CLI.
+
+% -----------------------------------------------------------------------------
+\chapter{Earlier SVB NLP and Vector Retrieval Work}
+
+\section{Preprocessing pipeline}
+The initial SVB corpus is passed through ten ordered transformations: lowercasing; HTML and citation cleanup; URL removal; punctuation and hyphen normalization; acronym/slang expansion; character normalization; stopword filtering with negation preservation; emoji removal; Porter stemming; and WordNet lemmatization. This preprocessing is scoped to the legacy SVB demonstration and is not the mechanism used to produce EventGraph's dates.
+
+\section{Vocabulary, chunking, and TF-IDF}
+The vector preparer creates token-to-ID mappings and overlapping chunks with provenance. TF-IDF unigrams and bigrams form the vector representation, and cosine similarity ranks chunks for a query. The existing exported JSON/CSV and notebook artifacts support inspection of the original NLP workflow. This component is related project history; it is not currently wired into EventGraph's browser research request.
+
+\section{Distinction from generative AI}
+The course is NLP and Generative AI, but the implemented EventGraph system does not call an LLM. It uses web retrieval, rule-based date extraction, source-grounded templates, and software agents. The earlier vector demonstration is TF-IDF rather than a neural text embedding. The report uses these precise descriptions to distinguish completed functionality from possible future GenAI integration.
+
+% -----------------------------------------------------------------------------
+\chapter{Installation and Execution}
+
+\section{Requirements}
+The EventGraph timeline workflow requires Python, \texttt{requests}, and \texttt{beautifulsoup4}, as declared in \texttt{requirements.txt}. Network access is needed for feed queries and page fetching. No API key is required. The older SVB vector demonstration uses additional packages such as NLTK, NumPy, pandas, and scikit-learn.
+
+\section{CLI execution}
+\begin{lstlisting}[language=bash]
+python -m venv .venv
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python topic_timeline.py "French Revolution" `
+  --output french_revolution_timeline.md `
+  --json french_revolution_timeline.json
+\end{lstlisting}
+
+The optional CLI flags include \texttt{--limit}, \texttt{--from-date}, \texttt{--to-date}, and repeatable \texttt{--allow-domain}. The Markdown report defaults to \texttt{research\_timeline.md}.
+
+\section{Web application execution}
+\begin{lstlisting}[language=bash]
+python web_app.py
+# Open http://127.0.0.1:8000 in a browser
+\end{lstlisting}
+The local server is stopped with \texttt{Ctrl+C} in its terminal.
+
+% -----------------------------------------------------------------------------
+\chapter{Verification, Limitations, and Future Work}
+
+\section{Current verification}
+The Python agent package and web server have been checked for syntax errors. The existing CLI help command runs, and the JavaScript client passes a Node syntax check. These checks validate import and syntax-level integration only; they are not a benchmark of retrieval quality, historical completeness, date accuracy, or browser behavior under every source/network condition. A formal evaluation dataset and measurements have not yet been produced.
+
+\section{Limitations}
+\begin{itemize}
+  \item \textbf{Search coverage:} RSS search results are ranked by external providers and may favor recent stories over historical explainers.
+  \item \textbf{Page access:} paywalls, anti-bot protections, URL resolver changes, and rate limits can prevent article retrieval. A source summary is not equivalent to a full article.
+  \item \textbf{Date patterns:} date extraction is rule-based and may miss localized formats, ranges, relative dates, or dates split across sentences.
+  \item \textbf{Relevance:} lexical matching is explainable but less capable than semantic models at detecting aliases, indirect references, and subtle off-topic passages.
+  \item \textbf{Chronology:} year-only dates have lower precision than full dates; inferred dates and conflicting reports need human review.
+  \item \textbf{Wikipedia:} an encyclopedia page may omit details or contain disputed statements; it should be treated as a discovery and chronology aid, not an unquestioned authority.
+  \item \textbf{Completeness:} ``all details'' cannot be guaranteed by a finite web search. The system reports the accessible sources it found and the evidence that survived review.
+  \item \textbf{No LLM synthesis:} the system does not yet perform generative synthesis or semantic contradiction resolution.
+\end{itemize}
+
+\section{Future work}
+\begin{enumerate}
+  \item Add a curated evaluation set spanning historical events, legal cases, crises, discoveries, and missions; measure source relevance, date extraction precision/recall, citation support, and timeline coverage.
+  \item Improve query expansion and entity resolution using optional local NLP models while preserving a no-key default.
+  \item Add more stable, documented search providers and publisher RSS feeds, and improve retry/backoff for transient failures.
+  \item Extend date parsing for localized dates, date ranges, and relative references with explicit confidence and provenance.
+  \item Improve event deduplication and conflict clustering; distinguish chronology from causality in the UI.
+  \item Add unit, integration, and UI tests with saved, clearly labeled fixtures and no fabricated live evidence.
+  \item If a generative model is added later, require citation-grounded outputs, explicit uncertainty, and a separate validation stage; keep API-key use optional.
+\end{enumerate}
+
+% -----------------------------------------------------------------------------
+\chapter{Conclusion}
+EventGraph extends an earlier SVB-focused NLP experiment into a reusable topic-to-timeline research prototype. The project retains the original scraping, preprocessing, chunking, and TF-IDF similarity work, then adds modular source discovery, Wikipedia citation leads, page reading, dated claim extraction, relevance and evidence review, conflict flags, chronological editing, and an interactive graph. The separate agent files cooperate through a central Python pipeline and return source-linked event records to both the CLI report and web client.
+
+The project meets its no-AI-key goal and emphasizes traceable evidence over unsupported prose. Its output should be understood as a researched draft chronology rather than a complete or authoritative historical account. Better evaluation, broader source access, stronger date and entity resolution, and carefully bounded optional generative synthesis are the main directions for future development.
+
+% -----------------------------------------------------------------------------
+\appendix
+\chapter{Agent Module Inventory}
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.35}
+\setlength{\tabcolsep}{6pt}
+\setlength{\LTpre}{10pt}
+\setlength{\LTpost}{10pt}
+\begin{longtable}{p{6.0cm}p{8.0cm}}
+\toprule \textbf{Module} & \textbf{Primary symbol(s)}\\ \midrule
+\path{research_planner_agent.py} & \path{ResearchPlannerAgent}\\
+\path{news_search_agent.py} & \path{NewsSearchAgent}\\
+\path{wikipedia_reference_agent.py} & \path{WikipediaReferenceAgent}\\
+\path{source_quality_agent.py} & \path{SourceQualityAgent}\\
+\path{source_research_orchestrator_agent.py} & \path{SourceResearchOrchestratorAgent}\\
+\path{article_scraper_agent.py} & \path{ArticleScraperAgent}\\
+\path{article_context_agent.py} & \path{ArticleContextAgent}\\
+\path{timeline_analyst_agent.py} & \path{TimelineAnalystAgent}\\
+\path{topic_relevance_agent.py} & \path{TopicRelevanceAgent}\\
+\path{evidence_reviewer_agent.py} & \path{EvidenceReviewerAgent}\\
+\path{event_conflict_reviewer_agent.py} & \path{EventConflictReviewerAgent}\\
+\path{timeline_editor.py} & \path{TimelineEditor}\\
+\path{report_writer_agent.py} & \path{ReportWriterAgent}\\
+\path{research_pipeline.py} & \path{run_research}, \path{parse_date}\\
+\path{page_reader.py} & \path{PageReader} (supporting component)\\
+\path{event_extractor.py} & \path{EventExtractor} (supporting component)\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\chapter{References}
+\begin{enumerate}[label={[\arabic*]}]
+  \item EventGraph project source code and documentation, including \texttt{research\_agents/}, \texttt{web\_app.py}, \texttt{web/}, and the earlier SVB NLP pipeline in \texttt{pipeline.py}, \texttt{preprocessor.py}, and \texttt{vector\_embedding\_prep.py}. Repository: \url{https://github.com/raaje108/event-graph}.
+  \item Python Software Foundation, ``\texttt{concurrent.futures} -- Launching parallel tasks,'' \url{https://docs.python.org/3/library/concurrent.futures.html}.
+  \item Python Software Foundation, ``\texttt{http.server} -- HTTP servers,'' \url{https://docs.python.org/3/library/http.server.html}.
+  \item Requests Documentation, ``Quickstart,'' \url{https://requests.readthedocs.io/en/latest/user/quickstart/}.
+  \item Beautiful Soup Documentation, ``Beautiful Soup 4,'' \url{https://www.crummy.com/software/BeautifulSoup/bs4/doc/}.
+  \item Wikimedia Foundation, ``MediaWiki Action API,'' \url{https://www.mediawiki.org/wiki/API:Main_page}.
+  \item Scikit-learn Developers, ``\texttt{TfidfVectorizer},'' \url{https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html}.
+  \item NIT Sikkim report supplied as the formatting and front-matter reference: ``Financio -- Shop and Ledger Management System,'' Department of Computer Science \& Engineering. Only its report organization and supervisor information were used as a template.
+\end{enumerate}
+
+\end{document}

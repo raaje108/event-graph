@@ -20,7 +20,7 @@ class SourceQualityAgent:
     def select(self, candidate_batches: list[dict], limit: int, extra_domains: Iterable[str] = (), topic: str = "") -> list[dict]:
         domains = TRUSTED_DOMAINS | {d.lower().lstrip(".") for d in extra_domains}
         relevance = TopicRelevanceAgent(topic) if topic else None
-        selected, seen, per_publisher = [], set(), Counter()
+        selected, seen, per_publisher, per_query = [], set(), Counter(), Counter()
         candidates = [candidate for batch in candidate_batches for candidate in batch["candidates"]]
         if relevance:
             def candidate_score(candidate: dict) -> tuple[int, int]:
@@ -39,8 +39,10 @@ class SourceQualityAgent:
             relevance_text = f"{candidate['title']} {candidate.get('rss_summary', '')}"
             if candidate.get("source_kind") in {"Wikipedia reference", "Wikipedia article"}:
                 reference_context = f"{candidate.get('reference_page_title', '')} {candidate.get('reference_page_context', '')}"
-                if relevance and (not relevance.is_relevant(reference_context) or
-                                  not relevance.is_relevant_text(candidate["title"])):
+                # A cited article title often names the publisher or document,
+                # not the event. The originating Wikipedia page is the relevance
+                # evidence for both its own article and its external citations.
+                if relevance and not relevance.is_relevant(reference_context):
                     continue
             elif relevance and not relevance.is_relevant(relevance_text):
                 continue
@@ -55,11 +57,15 @@ class SourceQualityAgent:
             if not (wikipedia_article or self.trusted_host(url_host, domains) or self.trusted_host(source_host, domains) or trusted_name):
                 continue
             identity = source_host or publisher_key or url_host
+            query_key = (candidate.get("discovery_provider", ""), candidate.get("discovery_query", "").casefold())
             dedupe_key = (url_host, candidate["url"], candidate["title"].casefold())
-            if not candidate["url"] or dedupe_key in seen or per_publisher[identity] >= 5:
+            if (not candidate["url"] or dedupe_key in seen or per_publisher[identity] >= 5 or
+                    candidate.get("source_kind") == "news search" and per_query[query_key] >= 3):
                 continue
             seen.add(dedupe_key)
             per_publisher[identity] += 1
+            if candidate.get("source_kind") == "news search":
+                per_query[query_key] += 1
             candidate["publisher"] = publisher or source_host or url_host
             selected.append(candidate)
             if len(selected) >= limit:
