@@ -33,6 +33,12 @@ python web_app.py
 
 Then open [http://127.0.0.1:8000](http://127.0.0.1:8000). Enter a topic to launch the same multi-agent research pipeline. The graph connects dated events in chronological order; select a node to read its context and open its evidence links. Use `Ctrl+C` in the terminal to stop the local server. The server binds to localhost by default.
 
+## Deploy on Render
+
+The repository includes a `render.yaml` Blueprint for a Python web service. Push the project to GitHub, create a Blueprint in Render from this repository, review the service settings, and apply it. The Blueprint installs `requirements.txt`, starts `web_app.py` on Render's assigned port, and checks `/api/health`. No AI key or other environment secret is required.
+
+The included Blueprint uses Render's Free plan for demos. Free services can sleep when idle and have outbound-traffic limits. The research API is public and currently has no account-based access control or shared rate limit; keep the service limited to a class/demo audience until those protections are added for broad public use.
+
 ## Agents
 
 - `ResearchPlannerAgent` creates topic-specific search queries.
