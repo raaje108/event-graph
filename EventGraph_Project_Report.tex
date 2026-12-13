@@ -49,7 +49,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\itshape EventGraph -- NLP and Gen AI Project}
-\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small Project Report}
 \fancyfoot[L]{\small Department of Computer Science \& Engineering}
 \fancyfoot[R]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -76,7 +76,7 @@
 \newcommand{\rollone}{B240012AI}
 \newcommand{\studenttwo}{Nikhil Rai}
 \newcommand{\rolltwo}{B240053CS}
-% Upload logo.png to Overleaf alongside this source file.
+% College logo stored alongside this source file.
 \newcommand{\collegeLogoFilename}{logo.png}
 
 \begin{document}
@@ -96,7 +96,7 @@
 \vspace{0.45cm}
 % Show the logo when present; otherwise keep a placeholder in the compiled draft.
 \IfFileExists{\collegeLogoFilename}
-  {\includegraphics[width=3.0cm,height=1.8cm,keepaspectratio]{\collegeLogoFilename}\par}
+  {\includegraphics[width=2.5cm,height=2.5cm,keepaspectratio]{\collegeLogoFilename}\par}
   {\fbox{\parbox[c][1.6cm][c]{3.3cm}{\centering\small College logo\\Upload PNG and set filename}}\par}
 
 \vspace{0.3cm}
@@ -129,7 +129,7 @@
 {\normalsize \department\par}
 \end{minipage}
 \vfill
-{\large \today\par}
+{\large 10 December 2026\par}
 \end{titlepage}
 
 % -----------------------------------------------------------------------------
@@ -292,39 +292,56 @@ FR-11 & Date filters & Allow an optional start and end date to limit the event r
 \chapter{System Architecture}
 
 \section{High-level design}
-EventGraph uses a staged architecture. The source orchestrator delegates query-level jobs, the pipeline coordinates research stages, and the web application communicates with it through a small local HTTP API. Results remain source-grounded: the browser receives event data and source links; it does not invent or rewrite the claims.
+EventGraph uses a staged architecture. The pipeline is the coordinator: agents pass structured Python data to it, and it calls each next stage with the previous stage's output. There is no agent-to-agent chat or shared autonomous planning. The arrows in Figure~\ref{fig:architecture} show these data handoffs, including the parallel discovery branch and the return to a sequential review flow. Results remain source-grounded: the browser receives event data and source links; it does not invent or rewrite the claims.
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.96\textwidth}{!}{%
+\resizebox{0.98\textwidth}{!}{%
 \begin{tikzpicture}[
-  box/.style={draw=EGTeal,rounded corners=3pt,fill=EGLight,align=center,text width=3.15cm,minimum height=0.84cm,font=\small},
-  source/.style={draw=EGNavy,rounded corners=3pt,fill=white,align=center,text width=2.7cm,minimum height=0.72cm,font=\small},
-  arrow/.style={-{Stealth[length=2.5mm]},thick,color=EGTeal},
-  every node/.style={inner sep=5pt}
+  agent/.style={draw=EGTeal,rounded corners=3pt,fill=EGLight,align=center,text width=3.25cm,minimum height=0.92cm,font=\footnotesize},
+  io/.style={draw=EGNavy,rounded corners=3pt,fill=white,align=center,text width=3.25cm,minimum height=0.82cm,font=\footnotesize},
+  arrow/.style={-{Stealth[length=2mm]},thick,color=EGTeal},
+  every node/.style={inner sep=3pt}
 ]
-  \node[box] (ui) {Topic form / CLI};
-  \node[box,right=1.1cm of ui] (planner) {ResearchPlannerAgent};
-  \node[source,right=1.0cm of planner,yshift=1.0cm] (news) {Bing / Google News RSS};
-  \node[source,right=1.0cm of planner,yshift=-1.0cm] (wiki) {Wikipedia article + cited links};
-  \node[box,right=1.0cm of news,yshift=-1.0cm] (quality) {SourceQualityAgent};
-  \node[box,right=1.0cm of quality] (scrape) {Parallel page scrapers};
-  \node[box,below=1.0cm of scrape] (extract) {Context + dated claim extraction};
-  \node[box,left=1.0cm of extract] (review) {Relevance + evidence + conflict review};
-  \node[box,left=1.0cm of review] (editor) {Chronological editor + report writer};
-  \node[box,below=0.9cm of review] (graph) {Markdown / JSON / EventGraph UI};
-  \draw[arrow] (ui) -- (planner);
-  \draw[arrow] (planner) -- (news);
-  \draw[arrow] (planner) -- (wiki);
-  \draw[arrow] (news) -- (quality);
+  % Four rows form a serpentine flow so every specialized agent is visible.
+  \node[io] (input) at (0,0) {CLI / web topic and options};
+  \node[agent] (planner) at (4.5,0) {ResearchPlannerAgent\\plans topic-specific search jobs};
+  \node[agent] (orchestrator) at (9,0) {SourceResearchOrchestratorAgent\\delegates work; coordinates handoffs};
+  \node[agent] (news) at (13.5,0) {NewsSearchAgent workers\\return feed candidates};
+
+  \node[agent] (wiki) at (13.5,-1.9) {WikipediaReferenceAgent\\returns article and reference candidates};
+  \node[agent] (quality) at (9,-1.9) {SourceQualityAgent\\filters, ranks, and deduplicates};
+  \node[agent] (scraper) at (4.5,-1.9) {ArticleScraperAgent workers\\return Article records and fetch status};
+  \node[agent] (context) at (0,-1.9) {ArticleContextAgent\\selects topic-related passages};
+
+  \node[agent] (analyst) at (0,-3.8) {TimelineAnalystAgent\\extracts dated claim records};
+  \node[agent] (relevance) at (4.5,-3.8) {TopicRelevanceAgent\\removes unrelated claims};
+  \node[agent] (evidence) at (9,-3.8) {EvidenceReviewerAgent\\checks claims against fetched text};
+  \node[agent] (conflict) at (13.5,-3.8) {EventConflictReviewerAgent\\annotates likely date conflicts};
+
+  \node[agent] (editor) at (13.5,-5.7) {TimelineEditor\\filters, sorts, and merges claims};
+  \node[agent] (writer) at (9,-5.7) {ReportWriterAgent\\creates cited overview and Markdown};
+  \node[io] (result) at (4.5,-5.7) {Research result\\timeline, sources, trace, limitations};
+  \node[io] (ui) at (0,-5.7) {CLI report / JSON\\or EventGraph timeline UI};
+
+  \draw[arrow] (input) -- (planner);
+  \draw[arrow] (planner) -- (orchestrator);
+  \draw[arrow] (orchestrator) -- (news);
+  \draw[arrow] (orchestrator.south east) -- (wiki.north east);
+  \draw[arrow] (news.south west) -- (quality.north east);
   \draw[arrow] (wiki) -- (quality);
-  \draw[arrow] (quality) -- (scrape);
-  \draw[arrow] (scrape) -- (extract);
-  \draw[arrow] (extract) -- (review);
-  \draw[arrow] (review) -- (editor);
-  \draw[arrow] (editor) -- (graph);
+  \draw[arrow] (quality) -- (scraper);
+  \draw[arrow] (scraper) -- (context);
+  \draw[arrow] (scraper.south west) -- (analyst.north east);
+  \draw[arrow] (analyst) -- (relevance);
+  \draw[arrow] (relevance) -- (evidence);
+  \draw[arrow] (evidence) -- (conflict);
+  \draw[arrow] (conflict.south) -- (editor.north);
+  \draw[arrow] (editor) -- (writer);
+  \draw[arrow] (writer) -- (result);
+  \draw[arrow] (result) -- (ui);
 \end{tikzpicture}}
-\caption{EventGraph research and presentation flow.}
+\caption{Agent-by-agent EventGraph flow. Arrows show the direction of structured data handoffs coordinated by the research pipeline. NewsSearchAgent and WikipediaReferenceAgent run as parallel discovery branches. ArticleContextAgent and TimelineAnalystAgent receive the same scraped Article records independently; context passages feed source details, while dated claims proceed through relevance and evidence review.}
 \label{fig:architecture}
 \end{figure}
 
@@ -345,7 +362,35 @@ EventGraph uses a staged architecture. The source orchestrator delegates query-l
 \end{longtable}
 
 \section{Cooperation and data handoff}
-Agents use normal Python calls and structured objects. A search worker returns candidate dictionaries; the source-quality agent selects an accepted subset; a scraper returns an \texttt{Article}; event extraction returns claim dictionaries; reviewers annotate or remove claims; and the timeline editor returns sorted events with a list of citations. The report writer consumes this final structure. This explicit handoff makes each stage independently inspectable without requiring agent-to-agent natural-language messages.
+Agents use normal Python calls and structured objects. A search worker returns candidate dictionaries; the source-quality agent selects an accepted subset; a scraper returns an \texttt{Article}; event extraction returns claim dictionaries; reviewers annotate or remove claims; and the timeline editor returns sorted events with citations. The pipeline passes these outputs to the next stage. Agents do not exchange natural-language messages directly. Table~\ref{tab:agent-handoffs} lists the principal handoffs, including the reporting branch from ArticleContextAgent.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{7.4cm}}
+\caption{Structured data exchanged between EventGraph stages.}\label{tab:agent-handoffs}\\
+\toprule \textbf{Sender} & \textbf{Recipient} & \textbf{Data passed by the pipeline}\\ \midrule
+\endfirsthead
+\toprule \textbf{Sender} & \textbf{Recipient} & \textbf{Data passed by the pipeline}\\ \midrule
+\endhead
+CLI or web client & ResearchPlannerAgent & Topic and research options, including date bounds and source limit.\\
+ResearchPlannerAgent & SourceResearch\allowbreak{}OrchestratorAgent & Planned search jobs containing provider and query.\\
+SourceResearch\allowbreak{}OrchestratorAgent & NewsSearchAgent workers & Independent feed-search jobs.\\
+SourceResearch\allowbreak{}OrchestratorAgent & WikipediaReferenceAgent & Topic and candidate limit for reference discovery.\\
+NewsSearchAgent and Wikipedia\allowbreak{}ReferenceAgent & SourceQualityAgent & Search candidates, reference pages, titles, URLs, publisher data, and summaries.\\
+SourceQualityAgent & ArticleScraperAgent workers & Selected, de-duplicated source records.\\
+ArticleScraperAgent workers & ArticleContextAgent & Fetched \texttt{Article} objects, including paragraphs and fetch status.\\
+ArticleScraperAgent workers & TimelineAnalystAgent & The same fetched \texttt{Article} objects, analyzed independently of the context branch.\\
+ArticleContextAgent & Pipeline report assembly & Per-source key passages and fetch metadata used to build source details.\\
+TimelineAnalystAgent & TopicRelevanceAgent & Dated claim records with event sentence, evidence, context, date basis, and source fields.\\
+TopicRelevanceAgent & EvidenceReviewerAgent & Claims that match the topic in the event sentence or nearby context.\\
+EvidenceReviewerAgent & EventConflict\allowbreak{}ReviewerAgent & Claims supported by fetched article text; unsupported claims are counted as rejected.\\
+EventConflict\allowbreak{}ReviewerAgent & TimelineEditor & Supported claims with date-conflict annotations where applicable.\\
+TimelineEditor & ReportWriterAgent & Date-bounded, sorted timeline entries with merged citations.\\
+ReportWriterAgent and pipeline report assembly & CLI / web result & Cited overview and Markdown, plus timeline, source details, discovery leads, run trace, and limitations for JSON or the graph UI.\\
+\bottomrule
+\end{longtable}
+\endgroup
 
 % -----------------------------------------------------------------------------
 \chapter{Multi-Agent System}
@@ -393,6 +438,49 @@ The source orchestrator uses a thread pool for independent feed/query jobs. The 
 
 \section{Why use multiple agents}
 Separating discovery, quality review, scraping, extraction, validation, and writing keeps responsibilities small and visible. A zero-event result can be investigated by checking source status, extracted claim count, relevance removals, or evidence rejections. The run trace records counts and search-job status in JSON. The architecture is modular, but it is not a distributed agent network: its agents share one Python process and one pipeline.
+
+% -----------------------------------------------------------------------------
+\chapter{Implementation Update: Reliability and Evidence Handling}
+
+\section{Balanced source selection and visible discovery leads}
+The latest pipeline revision improves the path from search results to selected pages. Search providers and the Wikipedia reference agent run as independent jobs. Once their results are available, the source-quality stage applies the configured trust and relevance rules, removes duplicates, and allocates a portion of the requested source limit to Wikipedia material. Publisher search results retain the remaining slots. If either side returns too few acceptable candidates, the orchestrator fills unused slots from the other side, subject to the overall limit and URL de-duplication. This lets historical topics retain a broad chronology source without preventing accessible publisher pages from contributing evidence.
+
+Candidate discovery and evidence selection are deliberately separate. The orchestrator retains a bounded list of discovery leads with their title, URL, publisher label, summary, provider, and query. These records describe where the system looked; they do not imply that the page passed source-quality checks or that its contents were verified. A discovery lead is useful when every candidate is rejected or a selected page cannot be fetched, because it gives the user a route to investigate the search result directly. The report writer labels these entries as unverified leads and keeps them outside the timeline.
+
+This distinction addresses a common failure mode in automated research: a result headline or short feed summary can sound like a complete factual account even when the linked article is inaccessible. EventGraph instead requires page text before a claim can enter the chronology. Search metadata remains available for transparency, while the evidence path remains tied to fetched content. The result can therefore be sparse when page access is poor, but a sparse result is easier to interpret than one that silently promotes search snippets to historical evidence.
+
+\section{More precise event context and date interpretation}
+The event extractor now treats each dated sentence as an anchor within its paragraph. It keeps the complete passage through the next dated anchor, and includes one nearby preceding sentence when that context may explain pronouns or references in the dated sentence. This provides the relevance reviewer and the final reader with more local context than the anchor sentence alone, while avoiding the use of an entire article that may contain unrelated biographies, navigation text, or sidebars. The sentence used as evidence remains separately available for source verification.
+
+Date interpretation distinguishes the historical event date from the article's publication metadata. Full dates are normalized to ISO form when they match a supported pattern and represent a valid calendar date. Month-and-day forms with no year may use the dominant year found in that article; the resulting date basis explicitly records that the year was inferred from source context. A year-only claim is retained at year precision only when the sentence is long enough to describe an event and the year is within the supported CE range. Invalid dates are ignored rather than coerced into another month or day.
+
+Ambiguous numeric dates remain a known limitation. When both leading components could be a month or day, the extractor's documented rule favors month/day interpretation; a reader should therefore inspect the evidence passage and date-basis label for such claims. Likewise, the dominant-year heuristic is local to one article and may not resolve a passage that discusses several years. The interface and report expose the date basis so that these choices are reviewable instead of hidden behind a normalized date string.
+
+\section{Topic relevance and evidence checks}
+Topic relevance is evaluated first against the dated event sentence, then against the local event context when the sentence itself lacks the topic's wording. The fallback helps retain a follow-up sentence such as one that refers to ``the assembly'' after the preceding sentence names the relevant event. Limiting the fallback to nearby context reduces the chance that an unrelated event elsewhere in the article will pass simply because the article as a whole discusses the topic.
+
+Evidence review remains a separate gate after relevance filtering. A candidate claim must be supported by text retained from the fetched article. Sources that contain only an RSS summary, a fetch error, or no article text do not produce timeline claims. The reviewer reports how many claims were supported and rejected, while the final source list retains fetch statuses. This makes the pipeline's decision sequence inspectable: source selection determines which pages are considered, extraction proposes claims, topic review removes unrelated claims, and evidence review checks support before chronology editing.
+
+The event-conflict reviewer adds a warning when related claims contain different extracted dates. The editor preserves such records and their sources rather than asserting which account is correct. Identical dated descriptions may be consolidated with their citations, but differently worded accounts remain distinct. Conflict detection is therefore a review aid, not a fact-checking verdict or a statistical consensus measure. Readers should use the cited passages to decide whether two dates refer to the same event, different stages, or a genuine disagreement.
+
+\section{Failure isolation, run trace, and caching}
+Page scraping is performed concurrently, but each scrape is wrapped so that an exception affecting one publisher becomes a source-specific fetch status. Other successfully fetched pages continue through analysis. Search errors are also preserved by provider and query in the run trace. The report can consequently explain that discovery was partial or that selected pages could not be extracted without treating the entire run as successful evidence collection. If no candidate passes source selection, discovery leads remain visible as metadata; if no source content is reachable, the limitations explain that no facts were generated.
+
+The structured report records the pipeline stage counts, selected sources, article records, extracted and reviewed timeline, rejected-claim count, date conflicts, and limitations. These fields support diagnosis of an empty or unexpectedly short chronology. They also make clear that an agent status of ``completed'' describes execution of that stage, while its counts show whether it produced useful evidence. For example, a completed extraction stage can legitimately report zero event claims if the fetched text contains no supported dated sentences.
+
+Repeated successful queries can reuse a bounded in-memory report cache. The cache key includes the normalized topic, source limit, date bounds, and normalized extra domains, so requests with different research constraints do not share a result. Entries expire after six hours, and the cache retains at most 24 reports. Only reports with at least three selected sources and three reviewed timeline entries are cached. Empty and weak runs are left uncached so a retry can make a fresh discovery attempt. A cache hit is labeled and preserves the original generation time; the cache is process-local and is cleared when the server restarts.
+
+Caching reduces repeated network requests and avoids visible changes caused by fluctuating RSS rankings during a short review session. It also means a successful result may not reflect newly published material until it expires or the process restarts. The cache status and generation timestamp are returned to the user so that reuse is visible. This behavior is an operational convenience, not a persistence or freshness guarantee.
+
+\section{Web request validation and result presentation}
+The local HTTP interface validates the request before it creates a research job. The JSON body is limited to 16 KB; the topic is normalized and constrained to 1--200 characters; the source limit must be between 1 and 50; and optional start and end dates must parse as ISO dates and remain in chronological order. Invalid input receives a client error response. Valid requests receive a job identifier, and the browser polls a status endpoint while research runs in a bounded worker pool. This keeps long network operations out of the request-response path while placing basic resource limits on user-controlled inputs.
+
+The browser receives a focused result payload containing timeline items, sources, source details, discovery leads, stage trace, and limitations. It does not receive or generate an alternate narrative that could diverge from the reviewed records. Graph connections indicate chronological adjacency only; they do not claim that one event caused another. The selected event panel exposes context and evidence links so that users can move from a visual summary to the underlying page.
+
+The server binds to localhost by default and uses the Python standard-library HTTP server. It is intended for local demonstration, not deployment as a public multi-user service. Job state is held in memory, concurrency is limited to two top-level research workers, and the job store currently has no persistence layer. These design choices fit the academic prototype but would require additional operational and security controls before public hosting.
+
+\section{Effect of the update}
+The update strengthens recoverability and the visibility of evidence decisions rather than claiming exhaustive historical accuracy. The workflow now retains search leads when verification fails, shares source capacity across reference and publisher material, keeps event context close to its date anchor, isolates individual fetch failures, and avoids caching weak results. Together these changes make failure states more informative and successful reports easier to inspect. They do not remove the core limits of provider coverage, paywalls, rule-based extraction, or ambiguous historical evidence. The evaluation described later remains syntax-level and does not measure precision, recall, completeness, or user satisfaction.
 
 % -----------------------------------------------------------------------------
 \chapter{Event Extraction and Chronology}
