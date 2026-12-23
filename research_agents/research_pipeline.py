@@ -109,13 +109,7 @@ def _run_research_uncached(topic: str, limit: int = 20, start: date | None = Non
         event_batches = list(pool.map(analyst.analyze, articles))
     extracted_events = [event for batch in event_batches for event in batch]
     relevance_agent = TopicRelevanceAgent(topic)
-    # Prefer the dated sentence itself, but use its local paragraph context as
-    # a fallback for follow-up sentences that refer to the topic indirectly.
-    # The extractor keeps only a nearby sentence in each event context, rather
-    # than using the entire article where sidebars and biographies may appear.
-    relevant_events = [event for event in extracted_events
-                       if (relevance_agent.is_relevant_text(event["event"]) or
-                           relevance_agent.is_relevant_text(event.get("context", "")))]
+    relevant_events = [event for event in extracted_events if relevance_agent.is_relevant_event(event)]
     irrelevant_event_count = len(extracted_events) - len(relevant_events)
     reviewed_events, rejected_events = EvidenceReviewerAgent().review(relevant_events, articles)
     reviewed_events, date_conflicts = EventConflictReviewerAgent().review(reviewed_events, topic)
@@ -123,7 +117,7 @@ def _run_research_uncached(topic: str, limit: int = 20, start: date | None = Non
     limitations = [
         "The search engine is not exhaustive; source quality depends on its result ranking.",
         "Paywalls and blocked pages may leave only an RSS or metadata summary.",
-        "Month/day dates without a year use the dominant year in that article and are labeled as inferred.",
+        "Only dates stated in the cited sentence are mapped. Missing years and ambiguous numeric dates are skipped.",
         "Different sourced accounts are retained separately unless their dated sentences match exactly.",
         "Wikipedia references are supplementary pointers; each linked publisher page is fetched and checked separately.",
         "Year-only extraction currently covers CE years from 1000 onward; BCE dates and many localized date formats are not normalized yet.",

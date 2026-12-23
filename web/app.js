@@ -98,7 +98,7 @@ function renderReport(report) {
   const years = timeline.map((item) => String(item.event_date));
   const range = years.length ? `${years.reduce((a,b)=>a<b?a:b)} — ${years.reduce((a,b)=>a>b?a:b)}` : "No dated events found";
   $("#results-subtitle").textContent = timeline.length
-    ? `${timeline.length} evidence-backed moments · ${report.cache_hit ? "reused research" : "generated"} ${formatGenerated(report.generated_at)}`
+    ? `${timeline.length} dated source passages · ${report.cache_hit ? "reused research" : "generated"} ${formatGenerated(report.generated_at)}`
     : `No dated event statements survived review · generated ${formatGenerated(report.generated_at)}`;
   $("#metrics").innerHTML = [
     metric("EVENTS MAPPED", timeline.length, true),
@@ -252,7 +252,7 @@ function renderNotes(notes) {
 function formatEventDate(value) {
   const text = String(value || "");
   if (/^\d{4}$/.test(text)) return text;
-  const date = new Date(`${text}T00:00:00`);
+  const date = new Date(`${text}T00:00:00Z`);
   return Number.isNaN(date.getTime()) ? text : new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(date);
 }
 function formatGenerated(value) {

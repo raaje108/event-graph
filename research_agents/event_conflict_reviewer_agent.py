@@ -1,34 +1,37 @@
 from __future__ import annotations
 import re
 
-from .research_planner_agent import ResearchPlannerAgent
-from .topic_relevance_agent import TopicRelevanceAgent
+from .constants import DATE_PATTERNS, YEAR_PATTERN
+
 
 class EventConflictReviewerAgent:
-    """Flags likely duplicate event claims that sources assign different dates."""
+    """Compare the actual claims, not all events that share a topic word."""
+
+    @staticmethod
+    def _signature(event: dict) -> str:
+        text = re.sub(r"\[\s*\d+\s*\]", "", event["event"].casefold())
+        for pattern in DATE_PATTERNS:
+            text = pattern.sub(" DATE ", text)
+        if event["date_precision"] == "year":
+            text = YEAR_PATTERN.sub(" DATE ", text)
+        return " ".join(re.findall(r"\w+", text))
 
     def review(self, events: list[dict], topic: str) -> tuple[list[dict], list[dict]]:
-        topic_words = TopicRelevanceAgent(topic).topic_terms
         groups: dict[str, list[dict]] = {}
         for event in events:
-            words = {w.casefold() for w in re.findall(r"[A-Za-z0-9]{3,}", event["event"])}
-            signature_words = sorted(words & topic_words)
-            if signature_words:
-                groups.setdefault(" ".join(signature_words), []).append(event)
+            signature = self._signature(event)
+            if signature.split().count("DATE") == 1:
+                groups.setdefault(signature, []).append(event)
         conflicts = set()
         for group in groups.values():
             dates = sorted({event["event_date"] for event in group})
-            if len(dates) > 1:
-                # One sentence can mention several dates for different stages
-                # of the same story (for example, an exam date and a later
-                # cancellation date). Those are separate dated references,
-                # not competing accounts of one date.
-                claims = {" ".join(event["event"].casefold().split()) for event in group}
-                if len(claims) == 1:
-                    continue
-                conflicts.update(dates)
-                for event in group:
-                    event["date_conflict"] = dates
-                    event["date_conflict_review"] = "Potentially related sources report different dates; review the cited evidence."
+            if len({event["source_url"] for event in group}) < 2:
+                continue
+            # A year and a full date in that same year are compatible.
+            if len({value[:4] for value in dates}) == 1 and sum(len(v) > 4 for v in dates) <= 1:
+                continue
+            conflicts.update(dates)
+            for event in group:
+                event["date_conflict"] = dates
+                event["date_conflict_review"] = "Similar claims cite different dates. Check the sources."
         return events, sorted(conflicts)
-

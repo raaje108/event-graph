@@ -97,5 +97,6 @@ The folder also includes the original SVB scraping, preprocessing, TF-IDF/vector
 - Publisher pages can block scraping or require subscriptions.
 - When a page cannot be fetched, its RSS snippet may be shown for context, but it cannot create timeline entries.
 - Historical coverage depends on the relevant encyclopedia and publisher pages being reachable and containing dated text.
+- The timeline skips missing years, ambiguous numeric dates, future dates and navigation tables. It requires a date in the cited sentence and displays calendar dates in UTC.
 - The date extractor currently recognizes English dates and year-only CE dates from 1000 onward; BCE and many localized date formats are not normalized yet.
 - The date extractor does not invent missing dates or resolve uncertain chronology without evidence.

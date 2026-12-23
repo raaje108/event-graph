@@ -14,6 +14,7 @@ class WikipediaReferenceAgent:
     def discover(self, topic: str, limit: int = 10) -> dict:
         session = PublicSession()
         session.headers.update({"User-Agent": "TopicTimelineResearch/0.1 (educational; contact: project user)"})
+        candidates, reference_pages = [], []
         try:
             topic_context = ResearchPlannerAgent.context_for(topic)
             relevance = TopicRelevanceAgent(topic)
@@ -31,8 +32,10 @@ class WikipediaReferenceAgent:
                     if title and title.casefold() not in seen_titles:
                         seen_titles.add(title.casefold())
                         pages.append(page)
-            candidates = []
-            reference_pages = []
+                # Avoid wasting the provider budget on paraphrases when the
+                # first search already returned a full set of page candidates.
+                if len(pages) >= 5:
+                    break
             for result in pages[:6]:
                 title = result.get("title", "")
                 if not title:
@@ -104,6 +107,6 @@ class WikipediaReferenceAgent:
                     "error": "" if candidates else "No external references found on matching Wikipedia pages.",
                     "reference_pages": reference_pages}
         except (requests.RequestException, ValueError, KeyError) as exc:
-            return {"job": {"provider": "wikipedia", "query": topic}, "candidates": [],
-                    "error": str(exc), "reference_pages": []}
+            return {"job": {"provider": "wikipedia", "query": topic}, "candidates": candidates,
+                    "error": str(exc), "reference_pages": reference_pages}
 

@@ -1,97 +1,124 @@
 from __future__ import annotations
-from collections import Counter
+
 from datetime import date, datetime, timezone
 import re
 
-from .constants import DATE_PATTERNS, YEARLESS_DATE_PATTERNS, YEAR_PATTERN, month_number
+from .constants import DATE_PATTERNS, MONTH_PATTERN, YEAR_PATTERN, month_number
 from .models import Article
 
+
+# A four-digit token alone can be a serial number, distance, price, or citation.
+_YEAR_PREFIX = re.compile(
+    rf"\b(?:in|by|during|throughout|from|until|between|around|circa|"
+    rf"early|late|the year|spring|summer|autumn|fall|winter|{MONTH_PATTERN})[,\s]+$"
+    r"|\b(?:early|mid|late|year-end)[-–]$", re.I)
+# Comparisons and relative references do not date the event being described.
+_REFERENCE = re.compile(
+    rf"\b(?:since|as in|compared (?:with|to)|before|after|last met in)\s+(?:(?:{MONTH_PATTERN})\s+)?$",
+    re.I)
+_COMPARISON = re.compile(
+    r"\b(?:compared (?:with|to)|equivalent to|the (?:first|last|worst|largest|biggest) since|"
+    r"same (?:way|form) as|after)\b[^,;.!?]{0,100}$", re.I)
+_NOT_YEAR = re.compile(
+    r"^(?:[./-]\d|[,.]\d|\s*(?:%|°|[ap]\.?m\.?\b|UTC\b|GMT\b|B\.?C\.?(?:E\.?)?\b)|"
+    r"\s+(?:km|m|ft|miles?|meters?|metres?|feet|kg|hours?|seconds?|days?|years?|"
+    r"people|persons?|cases?|units?|dollars?|million|billion|votes?|workers?|troops?|"
+    r"students?|residents?|participants?|employees?|deaths?|pages?|copies)\b)", re.I)
+_METADATA = re.compile(
+    r"^(?:(?:last\s+)?(?:updated|published|posted|retrieved|accessed|archived|copyright)\b|©)"
+    r"|https?://|\b(?:click here|subscribe now|all rights reserved)\b", re.I)
+_PLANNED = re.compile(r"\b(?:scheduled|expected|projected|planned|aiming|slated) (?:to|for)\b", re.I)
+_SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=[A-Z0-9"“\[])|(?<=[a-z0-9]\.)(?=[A-Z][a-z])')
+_ABBREV = re.compile(rf"(?:\b(?:{MONTH_PATTERN})|\b(?:[A-Z]\.){{2,}}|\b(?:Dr|Mr|Mrs|Ms|No)\.)$", re.I)
+
+
+def _sentences(paragraph: str):
+    start = 0
+    for boundary in _SENTENCE_END.finditer(paragraph):
+        if not _ABBREV.search(paragraph[max(start, boundary.start() - 14):boundary.start()]):
+            yield paragraph[start:boundary.start()].strip()
+            start = boundary.end()
+    yield paragraph[start:].strip()
+
+
+def _full_date(kind: int, match: re.Match) -> date | None:
+    first, second, third = match.groups()
+    if kind == 0:
+        return date(int(third), month_number(first), int(second))
+    if kind == 1:
+        return date(int(third), month_number(second), int(first))
+    if kind == 2:
+        return date(int(first), int(second), int(third))
+    a, b = int(first), int(second)
+    if a != b and a <= 12 and b <= 12:
+        return None  # The source could be using either D/M or M/D.
+    month, day = (b, a) if a > 12 else (a, b)
+    return date(int(third), month, day)
+
+
 class EventExtractor:
-    """Extracts explicitly dated sentences; publication dates stay separate."""
+    """Extract dates supported by the sentence itself, never by article-wide frequency."""
 
     @staticmethod
-    def _event_dates(sentence: str, year_hint: int | None = None) -> list[tuple[str, str, str]]:
-        found = []
-        for idx, pattern in enumerate(DATE_PATTERNS):
+    def _event_dates(sentence: str) -> list[tuple[str, str, str]]:
+        today = datetime.now(timezone.utc).date()
+        days = set()
+        has_full_date = False
+        for kind, pattern in enumerate(DATE_PATTERNS):
             for match in pattern.finditer(sentence):
+                # Invalid or ambiguous full dates must not fall through to a year-only event.
+                has_full_date = True
+                if _REFERENCE.search(sentence[:match.start()]):
+                    continue
                 try:
-                    if idx == 0:
-                        month, day, year = match.groups()
-                        parsed = (date(int(year), month_number(month), int(day)).isoformat(), "day", "explicit full date")
-                    elif idx == 1:
-                        day, month, year = match.groups()
-                        parsed = (date(int(year), month_number(month), int(day)).isoformat(), "day", "explicit full date")
-                    elif idx == 2:
-                        year, month, day = match.groups()
-                        parsed = (date(int(year), int(month), int(day)).isoformat(), "day", "explicit full date")
-                    else:
-                        first, second, year = map(int, match.groups())
-                        value = date(year, second, first) if first > 12 else date(year, first, second)
-                        parsed = (value.isoformat(), "day", "explicit numeric date (month/day assumed when ambiguous)")
-                    if parsed not in found:
-                        found.append(parsed)
+                    parsed = _full_date(kind, match)
                 except ValueError:
                     continue
-        found_dates = {item[0] for item in found}
-        if year_hint:
-            for idx, pattern in enumerate(YEARLESS_DATE_PATTERNS):
-                for match in pattern.finditer(sentence):
-                    try:
-                        month, day = match.groups() if idx == 0 else (match.group(2), match.group(1))
-                        value = date(year_hint, month_number(month), int(day))
-                        parsed = (value.isoformat(), "day", f"month/day; year inferred from source context ({year_hint})")
-                        if parsed[0] not in found_dates:
-                            found.append(parsed)
-                            found_dates.add(parsed[0])
-                    except ValueError:
-                        continue
-        if found:
-            return found
-        year_match = YEAR_PATTERN.search(sentence)
-        if year_match:
-            year = int(year_match.group(1))
-            if 1000 <= year <= datetime.now(timezone.utc).year and len(sentence) >= 35:
-                return [(str(year), "year", "explicit year only")]
-        return []
+                if (parsed and 1000 <= parsed.year and parsed <= today
+                        and not re.match(r"\s*B\.?C\.?(?:E\.?)?\b", sentence[match.end():], re.I)):
+                    days.add(parsed.isoformat())
+        if has_full_date:
+            return [(value, "day", "explicit full date") for value in sorted(days)]
+
+        years = set()
+        for match in YEAR_PATTERN.finditer(sentence):
+            value = match.group()
+            before, after = sentence[:match.start()], sentence[match.end():]
+            if (int(value) > today.year or _NOT_YEAR.match(after) or _REFERENCE.search(before)
+                    or _COMPARISON.search(before[-140:])):
+                continue
+            if _YEAR_PREFIX.search(before) or (not before and re.match(r"\s*[:–—-]\s+\D", after)):
+                years.add(value)
+        return [(value, "year", "explicit year only") for value in sorted(years)]
 
     def extract(self, article: Article) -> list[dict]:
-        # A search snippet or headline is useful for discovery, but it is not
-        # enough evidence to create a dated historical event.
-        if article.fetch_status.startswith(("rss_summary_only", "fetch_error", "no_article_text")):
+        if article.fetch_status != "ok":
             return []
         events = []
-        years = Counter(int(year) for paragraph in article.paragraphs for year in YEAR_PATTERN.findall(paragraph))
-        year_hint = years.most_common(1)[0][0] if years else None
         for paragraph in article.paragraphs:
-            sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“])", paragraph) if s.strip()]
-            anchors = []
-            for index, sentence in enumerate(sentences):
-                parsed_dates = self._event_dates(sentence, year_hint)
-                if parsed_dates and len(sentence) >= 24:
-                    anchors.extend((index, sentence, parsed_date) for parsed_date in parsed_dates)
-            for anchor_no, (index, sentence, parsed_date) in enumerate(anchors):
-                # Keep the complete dated passage up to the next dated event.
-                # When a paragraph has one date, the whole paragraph is its context.
-                # Keep one preceding sentence for pronoun-based references
-                # ("the assembly then…") so relevance review can resolve the
-                # topic from its immediate context.
-                start = 0 if anchor_no == 0 else max(0, index - 1)
-                end = anchors[anchor_no + 1][0] if anchor_no + 1 < len(anchors) else len(sentences)
-                context = " ".join(sentences[start:end]).strip()
-                event_date, date_precision, date_basis = parsed_date
-                events.append({
-                    "event_date": event_date,
-                    "date_precision": date_precision,
-                    "event": sentence,
-                    "context": context or sentence,
-                    "evidence": sentence,
-                    "source_title": article.title,
-                    "publisher": article.publisher,
-                    "source_url": article.url,
-                    "source_kind": article.source_kind,
-                    "reference_page": article.reference_page,
-                    "article_published_at": article.published_at,
-                    "date_basis": date_basis,
-                })
+            previous = ""
+            for sentence in _sentences(paragraph):
+                if (not 14 <= len(sentence) <= 1200 or _METADATA.search(sentence)
+                        or _PLANNED.search(sentence)):
+                    previous = ""
+                    continue
+                dates = self._event_dates(sentence)
+                # Keep one preceding undated sentence for anaphora, never another date's passage.
+                context = f"{previous} {sentence}".strip()
+                previous = "" if dates or YEAR_PATTERN.search(sentence) else sentence
+                for event_date, precision, basis in dates:
+                    events.append({
+                        "event_date": event_date,
+                        "date_precision": precision,
+                        "event": sentence,
+                        "context": context,
+                        "evidence": sentence,
+                        "source_title": article.title,
+                        "publisher": article.publisher,
+                        "source_url": article.url,
+                        "source_kind": article.source_kind,
+                        "reference_page": article.reference_page,
+                        "article_published_at": article.published_at,
+                        "date_basis": basis,
+                    })
         return events
-

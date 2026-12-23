@@ -91,17 +91,16 @@ class PageReader:
             published = (self._meta(soup, "article:published_time") or
                          self._meta(soup, "datePublished") or structured.get("datePublished") or result["published_at"])
             body = soup.find("article") or soup
+            # Navigation, citations and multi-column tables can combine unrelated
+            # labels, dates and serial numbers into a single apparent sentence.
+            if result.get("source_kind") == "Wikipedia article":
+                for node in body.select("table, .navbox, .hatnote, .reflist, sup.reference, .mw-editsection"):
+                    node.decompose()
             paragraphs = []
             for p in body.find_all("p"):
                 text = " ".join(p.get_text(" ", strip=True).split())
                 if len(text) >= 45:
                     paragraphs.append(text)
-            if result.get("source_kind") == "Wikipedia article":
-                for row in soup.select(".mw-parser-output table tr"):
-                    text = " | ".join(" ".join(cell.get_text(" ", strip=True).split())
-                                      for cell in row.find_all(["th", "td"], recursive=False))
-                    if len(text) >= 45:
-                        paragraphs.append(text)
             if not paragraphs and structured.get("articleBody"):
                 paragraphs = [p.strip() for p in re.split(r"\n+|(?<=[.!?])\s+(?=[A-Z0-9])", structured["articleBody"]) if len(p.strip()) >= 45]
             summary = description

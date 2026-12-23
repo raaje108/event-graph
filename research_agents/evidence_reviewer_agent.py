@@ -1,5 +1,5 @@
 from __future__ import annotations
-import re
+from .event_extractor import EventExtractor
 from .models import Article
 
 class EvidenceReviewerAgent:
@@ -15,12 +15,11 @@ class EvidenceReviewerAgent:
         for event in events:
             source_text = page_text.get(event["source_url"], "")
             evidence = self._normalize(event["evidence"])
-            year = event["event_date"][:4]
-            supported = bool(evidence and evidence in source_text)
-            if event["date_basis"].startswith("month/day; year inferred"):
-                supported = supported and year in source_text
-            if event["date_precision"] == "year":
-                supported = supported and year in evidence
+            # The quote must support both the calendar value and its precision.
+            supported = bool(evidence and evidence in source_text) and any(
+                value == event["event_date"] and precision == event["date_precision"]
+                for value, precision, _ in EventExtractor._event_dates(event["evidence"])
+            )
             if supported:
                 event["evidence_review"] = "supported by extracted source text"
                 accepted.append(event)
