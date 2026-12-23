@@ -37,7 +37,7 @@ Then open [http://127.0.0.1:8000](http://127.0.0.1:8000). Enter a topic to launc
 
 The repository includes a `render.yaml` Blueprint for a Python web service. Push the project to GitHub, create a Blueprint in Render from this repository, review the service settings, and apply it. The Blueprint installs `requirements.txt`, starts `web_app.py` on Render's assigned port, and checks `/api/health`. No AI key or other environment secret is required.
 
-The included Blueprint uses Render's Free plan for demos. Free services can sleep when idle and have outbound-traffic limits. The research API is public and currently has no account-based access control or shared rate limit; keep the service limited to a class/demo audience until those protections are added for broad public use.
+The included Blueprint uses Render's Free plan for demos. Free services can sleep when idle and have outbound-traffic limits. This is a public demo. The server admits six jobs per minute globally, with at most three outstanding jobs and 20 sources per job. Results expire after 30 minutes or earlier under load. Avoid sensitive topics. Searches go to external providers. The scraper accepts only public HTTPS destinations and rechecks each redirect.
 
 ## Agents
 

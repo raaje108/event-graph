@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlparse
 
 import requests
+from .public_http import PublicSession
 from bs4 import BeautifulSoup
 
 from .constants import USER_AGENT
@@ -12,8 +13,8 @@ from .models import Article
 class PageReader:
     """Fetches article text while retaining the canonical URL and publication date."""
 
-    def __init__(self, session: requests.Session | None = None):
-        self.session = session or requests.Session()
+    def __init__(self, session: PublicSession | None = None):
+        self.session = session or PublicSession()
         self.session.headers.update({"User-Agent": USER_AGENT})
 
     def _resolve_google_news_url(self, url: str) -> str:

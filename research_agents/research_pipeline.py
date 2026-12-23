@@ -23,7 +23,7 @@ from .report_writer_agent import ReportWriterAgent
 _REPORT_CACHE: OrderedDict[tuple, tuple[float, dict]] = OrderedDict()
 _REPORT_CACHE_LOCK = threading.Lock()
 _REPORT_CACHE_TTL_SECONDS = 6 * 60 * 60
-_REPORT_CACHE_MAX_ITEMS = 24
+_REPORT_CACHE_MAX_ITEMS = 4
 
 def parse_date(value: str | None) -> date | None:
     if not value:

@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import parse_qs, unquote, urlparse
 
 import requests
+from .public_http import PublicSession
 from bs4 import BeautifulSoup
 
 from .constants import USER_AGENT
@@ -13,7 +14,7 @@ class NewsSearchAgent:
     """One independent worker per provider/query pair; returns raw candidates."""
 
     def search(self, job: dict) -> dict:
-        session = requests.Session()
+        session = PublicSession()
         session.headers.update({"User-Agent": USER_AGENT})
         try:
             response = None

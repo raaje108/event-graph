@@ -1,9 +1,12 @@
-"""Local web interface for the EventGraph research pipeline."""
+"""Web interface for the EventGraph research pipeline."""
 
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from collections import deque
+from http import HTTPStatus
+import time
+from waitress import serve
 import json
 from pathlib import Path
 import threading
@@ -44,98 +47,109 @@ def _ui_report(report: dict) -> dict:
     }
 
 
-def _run_job(job_id: str, topic: str, limit: int, start: str | None, end: str | None) -> None:
+MAX_ACTIVE = 3
+MAX_RESULTS = 12
+STARTS = deque()
+ASSETS = {"/index.html": "text/html", "/app.js": "text/javascript", "/app.css": "text/css"}
+CSP = ("default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
+       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com")
+
+
+def _run_job(job_id, topic, limit, start, end):
     with JOBS_LOCK:
-        JOBS[job_id]["status"] = "running"
-        JOBS[job_id]["message"] = "Searching sources and building your event graph…"
+        JOBS[job_id].update(status="running", message="Building your event graph…")
     try:
-        report = run_research(topic, limit=limit, start=parse_date(start), end=parse_date(end))
-        with JOBS_LOCK:
-            JOBS[job_id].update(status="completed", message="Research complete", result=_ui_report(report))
-    except Exception as exc:  # Keep the web worker alive and return a useful error to the UI.
-        with JOBS_LOCK:
-            JOBS[job_id].update(status="failed", message=str(exc))
+        result = _ui_report(run_research(topic, limit=limit, start=start, end=end))
+        job = dict(status="completed", message="Research complete", result=result)
+    except Exception:
+        job = dict(status="failed", message="Research failed. Please try another topic.")
+    with JOBS_LOCK:
+        JOBS[job_id] = dict(job, expires=time.monotonic() + 1800)
 
 
-class EventGraphHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(WEB_DIR), **kwargs)
+def expire_jobs(now):
+    # Called under JOBS_LOCK. Never discard queued or running work.
+    for key in [k for k, job in JOBS.items() if job.get("expires", float("inf")) <= now]:
+        del JOBS[key]
+    while STARTS and STARTS[0] <= now - 60:
+        STARTS.popleft()
 
-    def _send_json(self, payload: dict, status: int = 200) -> None:
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
 
-    def do_GET(self) -> None:
-        path = self.path.split("?", 1)[0]
-        if path == "/api/health":
-            self._send_json({"status": "ok", "service": "EventGraph"})
-            return
-        if path.startswith("/api/jobs/"):
-            job_id = path.rsplit("/", 1)[-1]
-            with JOBS_LOCK:
-                job = JOBS.get(job_id)
-                response = dict(job) if job else None
-            self._send_json(response or {"error": "Research job not found"}, 200 if job else 404)
-            return
-        if path == "/":
-            self.path = "/index.html"
-        super().do_GET()
-
-    def do_POST(self) -> None:
-        if self.path != "/api/research":
-            self._send_json({"error": "Not found"}, 404)
-            return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length < 2 or length > 16_384:
-                raise ValueError("Request body must be between 2 bytes and 16 KB")
-            data = json.loads(self.rfile.read(length))
-            topic = " ".join(str(data.get("topic", "")).split())
-            if not topic or len(topic) > 200:
-                raise ValueError("Enter a topic between 1 and 200 characters")
-            limit = int(data.get("limit", 20))
-            if not 1 <= limit <= 50:
-                raise ValueError("Source limit must be between 1 and 50")
-            start, end = data.get("start") or None, data.get("end") or None
-            start_date, end_date = parse_date(start), parse_date(end)
-            if start_date and end_date and start_date > end_date:
-                raise ValueError("Start date must be earlier than or equal to end date")
-        except (ValueError, TypeError, json.JSONDecodeError) as exc:
-            self._send_json({"error": str(exc)}, 400)
-            return
-
+def submit(data):
+    if not isinstance(data, dict) or not isinstance(data.get("topic"), str):
+        raise ValueError
+    topic = " ".join(data["topic"].split())
+    limit = data.get("limit", 20)
+    if not 1 <= len(topic) <= 200 or type(limit) is not int or not 1 <= limit <= 20:
+        raise ValueError
+    dates = [data.get(k) for k in ("start", "end")]
+    if any(v is not None and not isinstance(v, str) for v in dates):
+        raise ValueError
+    start, end = map(parse_date, dates)
+    if start and end and start > end:
+        raise ValueError
+    with JOBS_LOCK:
+        now = time.monotonic()
+        expire_jobs(now)
+        active = sum("expires" not in job for job in JOBS.values())
+        if active >= MAX_ACTIVE or len(STARTS) >= 6:
+            return 429, {"error": "Research is busy. Please retry in a minute."}
+        while len(JOBS) >= MAX_RESULTS:
+            del JOBS[next(k for k, v in JOBS.items() if "expires" in v)]
         job_id = uuid.uuid4().hex
-        with JOBS_LOCK:
-            JOBS[job_id] = {"status": "queued", "message": "Queued for research"}
+        STARTS.append(now)
+        JOBS[job_id] = {"status": "queued", "message": "Queued for research"}
         WORKERS.submit(_run_job, job_id, topic, limit, start, end)
-        self._send_json({"job_id": job_id}, 202)
-
-    def log_message(self, format: str, *args) -> None:
-        print(f"[EventGraph] {self.address_string()} - {format % args}")
+    return 202, {"job_id": job_id}
 
 
-def main() -> None:
-    import argparse
+def api(env, path, method):
+    if method == "GET" and path == "/api/health":
+        return 200, {"status": "ok", "service": "EventGraph"}
+    if method == "GET" and path.startswith("/api/jobs/"):
+        with JOBS_LOCK:
+            expire_jobs(time.monotonic())
+            job = JOBS.get(path[len("/api/jobs/"):])
+            if job:
+                return 200, {k: v for k, v in job.items() if k != "expires"}
+        return 404, {"error": "Research job not found"}
+    if method == "POST" and path == "/api/research":
+        if env.get("CONTENT_TYPE", "").partition(";")[0] != "application/json":
+            return 415, {"error": "JSON required"}
+        try:
+            size = int(env.get("CONTENT_LENGTH") or "0")
+            if not 2 <= size <= 16384:
+                raise ValueError
+            return submit(json.loads(env["wsgi.input"].read(size)))
+        except (ValueError, TypeError, RecursionError):
+            return 400, {"error": "Check the topic, dates and source limit (1–20)."}
+    return 404, {"error": "Not found"}
 
-    parser = argparse.ArgumentParser(description="Run the EventGraph local web app")
-    parser.add_argument("--host", default="127.0.0.1", help="Interface to bind (default: localhost only)")
-    parser.add_argument("--port", type=int, default=8000, help="Port to serve on")
-    args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), EventGraphHandler)
-    print(f"EventGraph is running at http://{args.host}:{args.port} — press Ctrl+C to stop.")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nStopping EventGraph…")
-    finally:
-        server.server_close()
-        WORKERS.shutdown(wait=False, cancel_futures=True)
+
+def application(env, start_response):
+    path, method = env["PATH_INFO"], env["REQUEST_METHOD"]
+    if path == "/":
+        path = "/index.html"
+    if path in ASSETS and method in ("GET", "HEAD"):
+        status, mime = 200, ASSETS[path]
+        body = (WEB_DIR / path[1:]).read_bytes()
+    else:
+        status, payload = api(env, path, method)
+        mime = "application/json"
+        body = json.dumps(payload).encode()
+    start_response(f"{status} {HTTPStatus(status).phrase}", [
+        ("Content-Type", mime + "; charset=utf-8"), ("Content-Length", str(len(body))),
+        ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
+        ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", CSP)])
+    return [body if method != "HEAD" else b""]
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+    serve(application, host=args.host, port=args.port, threads=4, connection_limit=64,
+          max_request_body_size=16385, max_request_header_size=16384, channel_timeout=30)

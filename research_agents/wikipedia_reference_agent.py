@@ -2,6 +2,7 @@ from __future__ import annotations
 from urllib.parse import quote_plus, urlparse
 
 import requests
+from .public_http import PublicSession
 from bs4 import BeautifulSoup
 
 from .research_planner_agent import ResearchPlannerAgent
@@ -11,7 +12,7 @@ class WikipediaReferenceAgent:
     """Finds a relevant Wikipedia page and extracts its cited external references."""
 
     def discover(self, topic: str, limit: int = 10) -> dict:
-        session = requests.Session()
+        session = PublicSession()
         session.headers.update({"User-Agent": "TopicTimelineResearch/0.1 (educational; contact: project user)"})
         try:
             topic_context = ResearchPlannerAgent.context_for(topic)
