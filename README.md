@@ -1,6 +1,15 @@
-# Chronicle Research Agent
+![Chronicle · Research timelines](project-cover.svg)
 
-Chronicle Research Agent is a no-API-key, multi-agent NLP project that researches a past event from a topic prompt and builds a cited chronology. It searches news RSS feeds, follows relevant Wikipedia references, scrapes accessible publisher pages, extracts dated passages, checks evidence, and writes Markdown and JSON reports.
+# Chronicle · Research timelines
+
+Give Chronicle a topic and it builds a chronology from dated source passages. It keeps unverified search leads separate from evidence and writes Markdown and JSON reports without an LLM API key.
+
+[Explore the Silicon Valley Bank example](svb_timeline.json) · [Read the evidence checks](research_agents/evidence_reviewer_agent.py) · [Review the date tests](test_dates.py)
+
+```mermaid
+flowchart LR
+    A[Topic] --> B[Find sources] --> C[Extract dated passages] --> D[Review evidence] --> E[Timeline]
+```
 
 ## Quick start
 
@@ -100,3 +109,7 @@ The folder also includes the original SVB scraping, preprocessing, TF-IDF/vector
 - The timeline skips missing years, ambiguous numeric dates, future dates and navigation tables. It requires a date in the cited sentence and displays calendar dates in UTC.
 - The date extractor currently recognizes English dates and year-only CE dates from 1000 onward; BCE and many localized date formats are not normalized yet.
 - The date extractor does not invent missing dates or resolve uncertain chronology without evidence.
+
+---
+
+[More projects by Keshav Bhardwaj](https://raaje108.github.io/raaje108/)
